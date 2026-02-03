@@ -1,0 +1,253 @@
+import React, { useEffect, useState } from 'react';
+import { CheckCircle, Gift, Sparkles, CheckSquare, XSquare, ChevronRight } from 'lucide-react';
+import { HealthScheme } from '@/types/finternet';
+import { useWallet } from '@/context/WalletContext';
+import { Voucher, AuditEntry } from '@/types/finternet';
+
+interface ApprovalResultProps {
+  selectedSchemes: HealthScheme[];
+  onUseVoucher: () => void;
+  onBackToHome: () => void;
+}
+
+const ApprovalResult: React.FC<ApprovalResultProps> = ({ 
+  selectedSchemes, 
+  onUseVoucher, 
+  onBackToHome 
+}) => {
+  const { addVoucher, addAuditEntry } = useWallet();
+  const [stage, setStage] = useState<'processing' | 'approved' | 'complete'>('processing');
+
+  // For demo, we'll issue the first (most recommended) scheme as the primary voucher
+  const primaryScheme = selectedSchemes[0];
+  const totalCoverage = selectedSchemes.reduce((sum, s) => sum + s.coverage, 0);
+
+  useEffect(() => {
+    const timer1 = setTimeout(() => setStage('approved'), 1500);
+    const timer2 = setTimeout(() => {
+      setStage('complete');
+      
+      // Create voucher for primary scheme
+      const validUntil = new Date();
+      validUntil.setDate(validUntil.getDate() + primaryScheme.validityDays);
+      
+      const newVoucher: Voucher = {
+        id: `voucher-${Date.now()}`,
+        type: 'health',
+        value: primaryScheme.coverage,
+        currency: '₦',
+        purpose: primaryScheme.purpose,
+        validUntil: validUntil.toISOString(),
+        approvedVendors: primaryScheme.approvedVendors,
+        usedAmount: 0,
+        status: 'active',
+        issuedAt: new Date().toISOString(),
+        scheme: primaryScheme.name,
+        shortLabel: `Health Voucher – ${primaryScheme.purpose}`,
+      };
+      
+      addVoucher(newVoucher);
+
+      // Add audit entries
+      const auditEntries: AuditEntry[] = [
+        {
+          id: `audit-1-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          action: 'Eligibility checked',
+          status: 'completed',
+          icon: 'check',
+        },
+        {
+          id: `audit-2-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          action: 'Consent verified',
+          status: 'completed',
+          icon: 'shield',
+        },
+        {
+          id: `audit-3-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          action: 'Scheme approved',
+          status: 'completed',
+          icon: 'shield',
+        },
+        {
+          id: `audit-4-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          action: 'Voucher issued',
+          status: 'completed',
+          icon: 'credit-card',
+        },
+      ];
+
+      auditEntries.forEach(addAuditEntry);
+    }, 2500);
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
+  }, [primaryScheme, addVoucher, addAuditEntry]);
+
+  const dos = [
+    'Use at registered pharmacies and medical stores',
+    'Purchase medical equipment as per voucher purpose',
+    'Complete purchase within validity period',
+    'Keep receipt for your records',
+  ];
+
+  const donts = [
+    'Cannot be used for non-medical purchases',
+    'Cannot be converted to cash',
+    'Cannot be used at unapproved vendors',
+    'Cannot be transferred to another person',
+  ];
+
+  if (stage === 'processing') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh]">
+        <div className="relative w-20 h-20 mx-auto mb-6">
+          <div className="absolute inset-0 border-4 border-primary/30 rounded-full" />
+          <div className="absolute inset-0 border-4 border-primary rounded-full border-t-transparent animate-spin" />
+        </div>
+        <h2 className="text-xl font-semibold text-foreground mb-2">
+          Processing Application
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Please wait while we process your request...
+        </p>
+      </div>
+    );
+  }
+
+  if (stage === 'approved') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] animate-scale-in">
+        <div className="relative w-24 h-24 mx-auto mb-6">
+          <div className="absolute inset-0 bg-success/20 rounded-full animate-pulse-ring" />
+          <div className="absolute inset-0 flex items-center justify-center bg-success rounded-full">
+            <CheckCircle className="w-12 h-12 text-white" />
+          </div>
+        </div>
+        <h2 className="text-2xl font-bold text-success mb-2">
+          Application Approved!
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Generating your purpose-bound voucher...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-slide-in-bottom">
+      {/* Success Header */}
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center gap-2 px-4 py-2 bg-success/10 rounded-full mb-4">
+          <Sparkles className="w-4 h-4 text-success" />
+          <span className="text-sm font-medium text-success">Application Approved!</span>
+        </div>
+      </div>
+
+      {/* Voucher Card */}
+      <div className="voucher-card mb-6">
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Gift className="w-5 h-5" />
+              <span className="text-sm font-medium opacity-90">
+                Purpose-Bound Health Voucher
+              </span>
+            </div>
+            <span className="px-2 py-1 bg-white/20 rounded-full text-xs">
+              Active
+            </span>
+          </div>
+          
+          <p className="text-3xl font-bold mb-2">
+            ₦{primaryScheme.coverage.toLocaleString()}
+          </p>
+          
+          <div className="space-y-2 text-sm opacity-90">
+            <p><strong>Purpose:</strong> {primaryScheme.purpose}</p>
+            <p><strong>Validity:</strong> {primaryScheme.validityDays} days</p>
+            <p><strong>Valid at:</strong> {primaryScheme.approvedVendors.join(', ')}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Benefits Summary */}
+      <div className="section-card mb-4">
+        <h3 className="text-sm font-semibold text-foreground mb-3">Benefits Approved</h3>
+        <div className="space-y-2">
+          {selectedSchemes.map((scheme) => (
+            <div key={scheme.id} className="flex items-center justify-between bg-secondary/50 rounded-lg p-3">
+              <span className="text-sm text-foreground">{scheme.name}</span>
+              <span className="text-sm font-semibold text-primary">₦{scheme.coverage.toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Do's and Don'ts */}
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="section-card">
+          <div className="flex items-center gap-2 mb-3">
+            <CheckSquare className="w-4 h-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">Do's</h3>
+          </div>
+          <ul className="space-y-2">
+            {dos.map((item, index) => (
+              <li key={index} className="text-xs text-muted-foreground flex items-start gap-1">
+                <CheckCircle className="w-3 h-3 text-success mt-0.5 flex-shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        
+        <div className="section-card">
+          <div className="flex items-center gap-2 mb-3">
+            <XSquare className="w-4 h-4 text-destructive" />
+            <h3 className="text-sm font-semibold text-foreground">Don'ts</h3>
+          </div>
+          <ul className="space-y-2">
+            {donts.map((item, index) => (
+              <li key={index} className="text-xs text-muted-foreground flex items-start gap-1">
+                <XSquare className="w-3 h-3 text-destructive mt-0.5 flex-shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Wallet Update Notice */}
+      <div className="bg-secondary rounded-xl p-4 mb-6">
+        <p className="text-sm text-muted-foreground text-center">
+          This voucher has been added to your <strong className="text-foreground">Wallet</strong> and 
+          <strong className="text-foreground"> Health Entitlements</strong>.
+        </p>
+      </div>
+
+      {/* Actions */}
+      <div className="space-y-3">
+        <button
+          onClick={onUseVoucher}
+          className="btn-primary w-full flex items-center justify-center gap-2"
+        >
+          <span>Use Voucher Now</span>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+        <button
+          onClick={onBackToHome}
+          className="btn-secondary w-full"
+        >
+          Back to Home
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default ApprovalResult;
