@@ -22,7 +22,7 @@ const MoneySection: React.FC = () => {
           </h2>
         </div>
         <span className="text-lg font-bold text-primary">
-          ₦ {totalMoney.toLocaleString()}
+          ¤ {totalMoney.toLocaleString()}
         </span>
       </div>
 
@@ -33,7 +33,7 @@ const MoneySection: React.FC = () => {
             <span className="text-sm text-foreground">Bank</span>
           </div>
           <span className="text-sm font-medium text-foreground">
-            ₦ {bankBalance.toLocaleString()}
+            ¤ {bankBalance.toLocaleString()}
           </span>
         </div>
 
@@ -43,7 +43,7 @@ const MoneySection: React.FC = () => {
             <span className="text-sm text-foreground">Wallet</span>
           </div>
           <span className="text-sm font-medium text-foreground">
-            ₦ {walletBalance.toLocaleString()}
+            ¤ {walletBalance.toLocaleString()}
           </span>
         </div>
 
@@ -66,7 +66,7 @@ const MoneySection: React.FC = () => {
               </div>
               <div className="flex items-center gap-1">
                 <span className="text-sm font-bold text-primary">
-                  ₦{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
+                  ¤{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
                 </span>
                 <ChevronRight className="w-4 h-4 text-primary" />
               </div>

@@ -39,7 +39,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
         id: `voucher-${Date.now()}`,
         type: 'health',
         value: primaryScheme.coverage,
-        currency: '₦',
+        currency: '¤',
         purpose: primaryScheme.purpose,
         validUntil: validUntil.toISOString(),
         approvedVendors: primaryScheme.approvedVendors,
@@ -169,7 +169,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
           </div>
 
           <p className="text-3xl font-bold mb-2">
-            ₦{primaryScheme.coverage.toLocaleString()}
+            ¤{primaryScheme.coverage.toLocaleString()}
           </p>
 
           <div className="space-y-2 text-sm opacity-90">
@@ -187,7 +187,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
           {selectedSchemes.map((scheme) => (
             <div key={scheme.id} className="flex items-center justify-between bg-secondary/50 rounded-lg p-3">
               <span className="text-sm text-foreground">{scheme.name}</span>
-              <span className="text-sm font-semibold text-primary">₦{scheme.coverage.toLocaleString()}</span>
+              <span className="text-sm font-semibold text-primary">¤{scheme.coverage.toLocaleString()}</span>
             </div>
           ))}
         </div>

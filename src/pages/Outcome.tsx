@@ -64,11 +64,11 @@ const Outcome: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-secondary/50 rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground mb-1">Bank</p>
-              <p className="text-lg font-bold text-foreground">₦{bankBalance}</p>
+              <p className="text-lg font-bold text-foreground">¤{bankBalance}</p>
             </div>
             <div className="bg-secondary/50 rounded-lg p-3 text-center">
               <p className="text-xs text-muted-foreground mb-1">Wallet</p>
-              <p className="text-lg font-bold text-foreground">₦{walletBalance}</p>
+              <p className="text-lg font-bold text-foreground">¤{walletBalance}</p>
             </div>
           </div>
           
@@ -76,7 +76,7 @@ const Outcome: React.FC = () => {
             <div className="mt-3 p-3 bg-accent/10 rounded-lg text-center">
               <p className="text-xs text-muted-foreground mb-1">Remaining Voucher</p>
               <p className="text-lg font-bold text-accent">
-                ₦{remainingVoucherBalance.toLocaleString()}
+                ¤{remainingVoucherBalance.toLocaleString()}
               </p>
             </div>
           )}

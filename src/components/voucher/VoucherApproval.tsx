@@ -33,7 +33,7 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
         id: `voucher-${Date.now()}`,
         type: 'health',
         value: scheme.coverage,
-        currency: '₦',
+        currency: '¤',
         purpose: scheme.purpose,
         validUntil: validUntil.toISOString(),
         approvedVendors: scheme.approvedVendors,
@@ -138,7 +138,7 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
               </div>
               
               <p className="text-3xl font-bold mb-2">
-                ₦{scheme.coverage.toLocaleString()}
+                ¤{scheme.coverage.toLocaleString()}
               </p>
               
               <div className="space-y-2 text-sm opacity-90">

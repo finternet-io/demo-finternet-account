@@ -34,7 +34,7 @@ const EligibilityResult: React.FC<EligibilityResultProps> = ({ scheme, onApply }
           <div className="flex justify-between items-center py-2 border-b border-border">
             <span className="text-sm text-muted-foreground">Coverage Amount</span>
             <span className="text-lg font-bold text-primary">
-              ₦{scheme.coverage.toLocaleString()}
+              ¤{scheme.coverage.toLocaleString()}
             </span>
           </div>
 

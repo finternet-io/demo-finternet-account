@@ -46,7 +46,7 @@ const RedemptionResult: React.FC<RedemptionResultProps> = ({
               Voucher Successfully Redeemed!
             </h2>
             <p className="text-sm text-muted-foreground">
-              Your purchase of ₦{scenario.amount.toLocaleString()} has been processed.
+              Your purchase of ¤{scenario.amount.toLocaleString()} has been processed.
             </p>
           </>
         )}
@@ -90,7 +90,7 @@ const RedemptionResult: React.FC<RedemptionResultProps> = ({
           <div className="flex justify-between py-2 border-b border-border">
             <span className="text-sm text-muted-foreground">Amount</span>
             <span className="text-sm font-medium text-foreground">
-              ₦{scenario.amount.toLocaleString()}
+              ¤{scenario.amount.toLocaleString()}
             </span>
           </div>
           <div className="flex justify-between py-2">
@@ -112,7 +112,7 @@ const RedemptionResult: React.FC<RedemptionResultProps> = ({
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">Remaining Voucher Balance</span>
             <span className="text-lg font-bold text-success">
-              ₦{(voucherBalance - scenario.amount).toLocaleString()}
+              ¤{(voucherBalance - scenario.amount).toLocaleString()}
             </span>
           </div>
         </div>

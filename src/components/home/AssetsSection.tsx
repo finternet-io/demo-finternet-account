@@ -3,10 +3,10 @@ import { Coins } from 'lucide-react';
 import { Asset } from '@/types/finternet';
 
 const assets: Asset[] = [
-  { id: '1', name: 'Agri Warehouse Receipt', value: 8000, currency: '₦' },
-  { id: '2', name: 'Household Gold', value: 2000, currency: '₦' },
-  { id: '3', name: 'Agri Warehouse Receipt', value: 4000, currency: '₦' },
-  { id: '4', name: 'Govt. Securities', value: 500, currency: '₦' },
+  { id: '1', name: 'Agri Warehouse Receipt', value: 8000, currency: '¤' },
+  { id: '2', name: 'Household Gold', value: 2000, currency: '¤' },
+  { id: '3', name: 'Agri Warehouse Receipt', value: 4000, currency: '¤' },
+  { id: '4', name: 'Govt. Securities', value: 500, currency: '¤' },
 ];
 
 const totalValue = assets.reduce((sum, asset) => sum + asset.value, 0);
@@ -24,7 +24,7 @@ const AssetsSection: React.FC = () => {
           </h2>
         </div>
         <span className="text-lg font-bold text-primary">
-          ₦ {totalValue.toLocaleString()}
+          ¤ {totalValue.toLocaleString()}
         </span>
       </div>
 
@@ -36,7 +36,7 @@ const AssetsSection: React.FC = () => {
           >
             <span className="text-sm text-foreground">{asset.name}</span>
             <span className="text-sm font-medium text-muted-foreground">
-              ₦ {asset.value.toLocaleString()}
+              ¤ {asset.value.toLocaleString()}
             </span>
           </div>
         ))}

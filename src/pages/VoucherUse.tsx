@@ -125,7 +125,7 @@ const VoucherUse: React.FC = () => {
                   <Gift className="w-5 h-5" />
                   <span className="text-sm opacity-90">Active Voucher</span>
                 </div>
-                <p className="text-2xl font-bold">₦{voucherBalance.toLocaleString()}</p>
+                <p className="text-2xl font-bold">¤{voucherBalance.toLocaleString()}</p>
                 <p className="text-sm opacity-90">{activeVoucher.purpose}</p>
               </div>
             </div>

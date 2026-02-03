@@ -69,7 +69,7 @@ const VoucherScenarioCard: React.FC<VoucherScenarioCardProps> = ({
       <div className="mt-3 pt-3 border-t border-border flex justify-between items-center">
         <span className="text-sm text-muted-foreground">Amount</span>
         <span className="text-sm font-semibold text-foreground">
-          ₦{scenario.amount.toLocaleString()}
+          ¤{scenario.amount.toLocaleString()}
         </span>
       </div>
     </button>

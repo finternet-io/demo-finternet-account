@@ -150,7 +150,7 @@ const CoverageTab: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-2xl font-bold mb-1">
-                    ₦{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
+                    ¤{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
                   </p>
                   <p className="text-sm opacity-90">{activeHealthVoucher.purpose}</p>
                   <p className="text-xs opacity-75 mt-2">
@@ -221,7 +221,7 @@ const CoverageTab: React.FC = () => {
               )}
               <div className="flex items-center justify-between mt-3">
                 <span className="text-xs text-muted-foreground">
-                  Coverage: <span className="font-semibold text-foreground">₦{scheme.coverage.toLocaleString()}</span>
+                  Coverage: <span className="font-semibold text-foreground">¤{scheme.coverage.toLocaleString()}</span>
                 </span>
                 <span className="text-xs text-muted-foreground">
                   Valid: {scheme.validityDays} days
