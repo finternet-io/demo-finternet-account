@@ -4,6 +4,7 @@ import Header from '@/components/home/Header';
 import CredentialsSection from '@/components/home/CredentialsSection';
 import AssetsSection from '@/components/home/AssetsSection';
 import MoneySection from '@/components/home/MoneySection';
+import PaySection from '@/components/home/PaySection';
 
 const Index: React.FC = () => {
   return (
@@ -13,6 +14,7 @@ const Index: React.FC = () => {
         <CredentialsSection />
         <AssetsSection />
         <MoneySection />
+        <PaySection />
       </div>
     </MobileLayout>
   );

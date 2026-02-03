@@ -10,6 +10,7 @@ import EligibilityCheck from "./pages/EligibilityCheck";
 import VoucherUse from "./pages/VoucherUse";
 import Vouchers from "./pages/Vouchers";
 import Outcome from "./pages/Outcome";
+import Pay from "./pages/Pay";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
             <Route path="/voucher-use" element={<VoucherUse />} />
             <Route path="/vouchers" element={<Vouchers />} />
             <Route path="/outcome" element={<Outcome />} />
+            <Route path="/pay" element={<Pay />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

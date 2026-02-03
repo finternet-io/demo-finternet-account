@@ -11,6 +11,9 @@ interface WalletContextType {
   updateVoucher: (id: string, updates: Partial<Voucher>) => void;
   addAuditEntry: (entry: AuditEntry) => void;
   hasActiveHealthVoucher: boolean;
+  updateBankBalance: (amount: number) => void;
+  updateWalletBalance: (amount: number) => void;
+  redeemVoucher: (id: string, amount: number) => void;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -35,8 +38,8 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
 
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [auditTrail, setAuditTrail] = useState<AuditEntry[]>([]);
-  const [bankBalance] = useState(200);
-  const [walletBalance] = useState(100);
+  const [bankBalance, setBankBalance] = useState(200);
+  const [walletBalance, setWalletBalance] = useState(100);
 
   const addVoucher = (voucher: Voucher) => {
     setVouchers((prev) => [...prev, voucher]);
@@ -50,6 +53,22 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
 
   const addAuditEntry = (entry: AuditEntry) => {
     setAuditTrail((prev) => [...prev, entry]);
+  };
+
+  const updateBankBalance = (amount: number) => {
+    setBankBalance((prev) => prev - amount);
+  };
+
+  const updateWalletBalance = (amount: number) => {
+    setWalletBalance((prev) => prev - amount);
+  };
+
+  const redeemVoucher = (id: string, amount: number) => {
+    setVouchers((prev) =>
+      prev.map((v) =>
+        v.id === id ? { ...v, usedAmount: v.usedAmount + amount } : v
+      )
+    );
   };
 
   const hasActiveHealthVoucher = vouchers.some(
@@ -68,6 +87,9 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
         updateVoucher,
         addAuditEntry,
         hasActiveHealthVoucher,
+        updateBankBalance,
+        updateWalletBalance,
+        redeemVoucher,
       }}
     >
       {children}
