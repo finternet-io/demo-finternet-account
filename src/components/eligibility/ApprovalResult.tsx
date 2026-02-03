@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { CheckCircle, Gift, Sparkles, CheckSquare, XSquare, ChevronRight } from 'lucide-react';
 import { HealthScheme } from '@/types/finternet';
 import { useWallet } from '@/context/WalletContext';
@@ -10,27 +10,31 @@ interface ApprovalResultProps {
   onBackToHome: () => void;
 }
 
-const ApprovalResult: React.FC<ApprovalResultProps> = ({ 
-  selectedSchemes, 
-  onUseVoucher, 
-  onBackToHome 
+const ApprovalResult: React.FC<ApprovalResultProps> = ({
+  selectedSchemes,
+  onUseVoucher,
+  onBackToHome
 }) => {
   const { addVoucher, addAuditEntry } = useWallet();
   const [stage, setStage] = useState<'processing' | 'approved' | 'complete'>('processing');
+  const hasProcessed = useRef(false);
 
   // For demo, we'll issue the first (most recommended) scheme as the primary voucher
   const primaryScheme = selectedSchemes[0];
   const totalCoverage = selectedSchemes.reduce((sum, s) => sum + s.coverage, 0);
 
   useEffect(() => {
+    if (hasProcessed.current) return;
+    hasProcessed.current = true;
+
     const timer1 = setTimeout(() => setStage('approved'), 1500);
     const timer2 = setTimeout(() => {
       setStage('complete');
-      
+
       // Create voucher for primary scheme
       const validUntil = new Date();
       validUntil.setDate(validUntil.getDate() + primaryScheme.validityDays);
-      
+
       const newVoucher: Voucher = {
         id: `voucher-${Date.now()}`,
         type: 'health',
@@ -45,7 +49,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
         scheme: primaryScheme.name,
         shortLabel: `Health Voucher – ${primaryScheme.purpose}`,
       };
-      
+
       addVoucher(newVoucher);
 
       // Add audit entries
@@ -163,11 +167,11 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
               Active
             </span>
           </div>
-          
+
           <p className="text-3xl font-bold mb-2">
             ₦{primaryScheme.coverage.toLocaleString()}
           </p>
-          
+
           <div className="space-y-2 text-sm opacity-90">
             <p><strong>Purpose:</strong> {primaryScheme.purpose}</p>
             <p><strong>Validity:</strong> {primaryScheme.validityDays} days</p>
@@ -205,7 +209,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
             ))}
           </ul>
         </div>
-        
+
         <div className="section-card">
           <div className="flex items-center gap-2 mb-3">
             <XSquare className="w-4 h-4 text-destructive" />
@@ -225,7 +229,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
       {/* Wallet Update Notice */}
       <div className="bg-secondary rounded-xl p-4 mb-6">
         <p className="text-sm text-muted-foreground text-center">
-          This voucher has been added to your <strong className="text-foreground">Wallet</strong> and 
+          This voucher has been added to your <strong className="text-foreground">Wallet</strong> and
           <strong className="text-foreground"> Health Entitlements</strong>.
         </p>
       </div>
