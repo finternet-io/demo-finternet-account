@@ -31,26 +31,28 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
     const timer2 = setTimeout(() => {
       setStage('complete');
 
-      // Create voucher for primary scheme
-      const validUntil = new Date();
-      validUntil.setDate(validUntil.getDate() + primaryScheme.validityDays);
+      // Create voucher for each selected scheme
+      selectedSchemes.forEach((scheme, index) => {
+        const validUntil = new Date();
+        validUntil.setDate(validUntil.getDate() + scheme.validityDays);
 
-      const newVoucher: Voucher = {
-        id: `voucher-${Date.now()}`,
-        type: 'health',
-        value: primaryScheme.coverage,
-        currency: '¤',
-        purpose: primaryScheme.purpose,
-        validUntil: validUntil.toISOString(),
-        approvedVendors: primaryScheme.approvedVendors,
-        usedAmount: 0,
-        status: 'active',
-        issuedAt: new Date().toISOString(),
-        scheme: primaryScheme.name,
-        shortLabel: `Health Voucher – ${primaryScheme.purpose}`,
-      };
+        const newVoucher: Voucher = {
+          id: `voucher-${Date.now()}-${index}`,
+          type: 'health',
+          value: scheme.coverage,
+          currency: '¤',
+          purpose: scheme.purpose,
+          validUntil: validUntil.toISOString(),
+          approvedVendors: scheme.approvedVendors,
+          usedAmount: 0,
+          status: 'active',
+          issuedAt: new Date().toISOString(),
+          scheme: scheme.name,
+          shortLabel: `Health Voucher – ${scheme.purpose}`,
+        };
 
-      addVoucher(newVoucher);
+        addVoucher(newVoucher);
+      });
 
       // Add audit entries
       const auditEntries: AuditEntry[] = [
@@ -91,7 +93,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
       clearTimeout(timer1);
       clearTimeout(timer2);
     };
-  }, [primaryScheme, addVoucher, addAuditEntry]);
+  }, [selectedSchemes, addVoucher, addAuditEntry]);
 
   const dos = [
     'Use at registered pharmacies and medical stores',
