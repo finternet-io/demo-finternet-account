@@ -36,9 +36,16 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
         const validUntil = new Date();
         validUntil.setDate(validUntil.getDate() + scheme.validityDays);
 
+        // Determine voucher type based on scheme
+        const isChronicScheme = scheme.name.toLowerCase().includes('chronic');
+        const voucherType = isChronicScheme ? 'chronic' : 'health';
+        const label = isChronicScheme
+          ? `Chronic Disease Voucher – ${scheme.purpose}`
+          : `Health Voucher – ${scheme.purpose}`;
+
         const newVoucher: Voucher = {
           id: `voucher-${Date.now()}-${index}`,
-          type: 'health',
+          type: voucherType,
           value: scheme.coverage,
           currency: '¤',
           purpose: scheme.purpose,
@@ -48,7 +55,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
           status: 'active',
           issuedAt: new Date().toISOString(),
           scheme: scheme.name,
-          shortLabel: `Health Voucher – ${scheme.purpose}`,
+          shortLabel: label,
         };
 
         addVoucher(newVoucher);

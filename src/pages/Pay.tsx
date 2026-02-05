@@ -24,7 +24,7 @@ interface ReceiptItem {
 
 interface ReceiptData {
     store: string;
-    category: 'grocery' | 'medical';
+    category: 'grocery' | 'medical' | 'chronic';
     items: ReceiptItem[];
     total: number;
 }
@@ -49,6 +49,16 @@ const RECEIPTS: Record<string, ReceiptData> = {
             { name: 'Vitamins', price: 15 },
         ],
         total: 80,
+    },
+    aiims: {
+        store: 'AIIMS Hospital',
+        category: 'chronic',
+        items: [
+            { name: 'Chemotherapy Session', price: 350 },
+            { name: 'Oncology Consultation', price: 200 },
+            { name: 'Cancer Medication', price: 150 },
+        ],
+        total: 700,
     },
 };
 
@@ -75,11 +85,23 @@ const Pay: React.FC = () => {
     const [useSplitPayment, setUseSplitPayment] = useState(false);
     const [showReceiptChoice, setShowReceiptChoice] = useState(false);
 
-    const activeVouchers = vouchers.filter((v) => v.status === 'active' && v.type === 'health');
+    // Get applicable vouchers based on receipt category
+    const getApplicableVouchers = () => {
+        if (!selectedReceipt) return [];
+        if (selectedReceipt.category === 'medical') {
+            return vouchers.filter((v) => v.status === 'active' && v.type === 'health');
+        }
+        if (selectedReceipt.category === 'chronic') {
+            return vouchers.filter((v) => v.status === 'active' && v.type === 'chronic');
+        }
+        return []; // No vouchers for grocery
+    };
+
+    const applicableVouchers = getApplicableVouchers();
     const selectedVoucher = vouchers.find((v) => v.id === selectedVoucherId);
     const voucherBalance = selectedVoucher ? selectedVoucher.value - selectedVoucher.usedAmount : 0;
 
-    const canUseVoucher = selectedReceipt?.category === 'medical' && activeVouchers.length > 0;
+    const canUseVoucher = applicableVouchers.length > 0;
 
     // Calculate max voucher amount for this transaction
     const getMaxVoucherAmount = () => {
@@ -262,6 +284,22 @@ const Pay: React.FC = () => {
                                     <p className="text-sm text-muted-foreground">Medical Items • ¤80</p>
                                 </div>
                             </button>
+
+                            <button
+                                onClick={() => {
+                                    setShowReceiptChoice(false);
+                                    handleReceiptSelect('aiims');
+                                }}
+                                className="w-full p-4 bg-background border border-border rounded-xl flex items-center gap-4 hover:bg-accent/5 transition-colors"
+                            >
+                                <div className="p-3 bg-red-500/10 rounded-lg">
+                                    <Building2 className="w-6 h-6 text-red-500" />
+                                </div>
+                                <div className="text-left flex-1">
+                                    <p className="font-medium text-foreground">AIIMS Hospital</p>
+                                    <p className="text-sm text-muted-foreground">Cancer Treatment • ¤700</p>
+                                </div>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -277,12 +315,14 @@ const Pay: React.FC = () => {
                         <div className="flex items-center gap-3 mb-4">
                             {selectedReceipt.category === 'grocery' ? (
                                 <ShoppingCart className="w-6 h-6 text-blue-500" />
+                            ) : selectedReceipt.category === 'chronic' ? (
+                                <Building2 className="w-6 h-6 text-red-500" />
                             ) : (
                                 <Pill className="w-6 h-6 text-green-500" />
                             )}
                             <div>
                                 <p className="font-semibold text-foreground">{selectedReceipt.store}</p>
-                                <p className="text-sm text-muted-foreground capitalize">{selectedReceipt.category}</p>
+                                <p className="text-sm text-muted-foreground capitalize">{selectedReceipt.category === 'chronic' ? 'Cancer Treatment' : selectedReceipt.category}</p>
                             </div>
                         </div>
 
@@ -365,13 +405,13 @@ const Pay: React.FC = () => {
                         {paymentMethod === 'wallet' && <Check className="w-5 h-5 text-primary" />}
                     </button>
 
-                    {/* Voucher Options - Only for medical */}
+                    {/* Voucher Options - Based on receipt category */}
                     {canUseVoucher && (
                         <div className="space-y-2">
                             <p className="text-sm text-muted-foreground font-medium mt-4">
-                                Use Health Voucher (Split Payment)
+                                {selectedReceipt?.category === 'chronic' ? 'Use Chronic Disease Voucher' : 'Use Health Voucher'} (Split Payment)
                             </p>
-                            {activeVouchers.map((v) => {
+                            {applicableVouchers.map((v) => {
                                 const available = v.value - v.usedAmount;
                                 return (
                                     <button
@@ -393,10 +433,10 @@ const Pay: React.FC = () => {
                     )}
 
                     {/* No voucher message for grocery */}
-                    {selectedReceipt?.category === 'grocery' && activeVouchers.length > 0 && (
+                    {selectedReceipt?.category === 'grocery' && (
                         <div className="p-3 bg-muted/50 rounded-lg">
                             <p className="text-sm text-muted-foreground">
-                                💡 Health vouchers can only be used for medical purchases
+                                💡 Health and chronic disease vouchers cannot be used for grocery purchases
                             </p>
                         </div>
                     )}

@@ -79,7 +79,7 @@ export interface HealthScheme {
 
 export interface Voucher {
   id: string;
-  type: 'health' | 'education' | 'food';
+  type: 'health' | 'education' | 'food' | 'chronic';
   value: number;
   currency: string;
   purpose: string;
