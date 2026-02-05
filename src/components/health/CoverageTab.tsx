@@ -87,9 +87,10 @@ const availableSchemes: HealthScheme[] = [
 const CoverageTab: React.FC = () => {
   const navigate = useNavigate();
   const { hasActiveHealthVoucher, vouchers } = useWallet();
-  
-  const activeHealthVoucher = vouchers.find(
-    (v) => v.type === 'health' && v.status === 'active'
+
+  // Get ALL active health-related vouchers (both 'health' and 'chronic')
+  const activeHealthVouchers = vouchers.filter(
+    (v) => (v.type === 'health' || v.type === 'chronic') && v.status === 'active'
   );
 
   const eligibleSchemes = availableSchemes.filter(s => s.eligibilityReason);
@@ -132,41 +133,53 @@ const CoverageTab: React.FC = () => {
               <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Active health benefit available
+                  {activeHealthVouchers.length} active health benefit{activeHealthVouchers.length > 1 ? 's' : ''} available
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  You have an approved health voucher ready to use.
+                  You have approved health vouchers ready to use.
                 </p>
               </div>
             </div>
 
-            {activeHealthVoucher && (
-              <div className="voucher-card mt-4">
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Gift className="w-5 h-5" />
-                    <span className="text-sm font-medium opacity-90">
-                      Purpose-Bound Voucher
-                    </span>
+            {/* Display ALL active vouchers */}
+            <div className="space-y-3 mt-4">
+              {activeHealthVouchers.map((voucher) => (
+                <div key={voucher.id} className="voucher-card">
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Gift className="w-5 h-5" />
+                      <span className="text-sm font-medium opacity-90">
+                        Purpose-Bound Voucher
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold mb-1">
+                      ¤{(voucher.value - voucher.usedAmount).toLocaleString()}
+                    </p>
+                    <p className="text-sm opacity-90">{voucher.purpose}</p>
+                    <p className="text-xs opacity-75 mt-2">
+                      Valid until: {new Date(voucher.validUntil).toLocaleDateString('en-NG')}
+                    </p>
                   </div>
-                  <p className="text-2xl font-bold mb-1">
-                    ¤{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
-                  </p>
-                  <p className="text-sm opacity-90">{activeHealthVoucher.purpose}</p>
-                  <p className="text-xs opacity-75 mt-2">
-                    Valid until: {new Date(activeHealthVoucher.validUntil).toLocaleDateString('en-NG')}
-                  </p>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
 
-            <button
-              onClick={() => navigate('/voucher-use')}
-              className="btn-primary w-full mt-4 flex items-center justify-center gap-2"
-            >
-              <span>Use Voucher</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            <div className="flex gap-2 mt-4">
+              <button
+                onClick={() => navigate('/voucher-use')}
+                className="btn-primary flex-1 flex items-center justify-center gap-2"
+              >
+                <span>Use Voucher</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => navigate('/eligibility-check')}
+                className="btn-secondary flex-1 flex items-center justify-center gap-2"
+              >
+                <span>Check More</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -185,13 +198,12 @@ const CoverageTab: React.FC = () => {
 
         <div className="space-y-3">
           {eligibleSchemes.map((scheme) => (
-            <div 
-              key={scheme.id} 
-              className={`rounded-xl p-4 border ${
-                scheme.isRecommended 
-                  ? 'bg-primary/5 border-primary/30' 
-                  : 'bg-secondary/50 border-border'
-              }`}
+            <div
+              key={scheme.id}
+              className={`rounded-xl p-4 border ${scheme.isRecommended
+                ? 'bg-primary/5 border-primary/30'
+                : 'bg-secondary/50 border-border'
+                }`}
             >
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex-1">

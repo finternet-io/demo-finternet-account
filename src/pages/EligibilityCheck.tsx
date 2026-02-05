@@ -8,17 +8,23 @@ import EligibilityConfirmation from '@/components/eligibility/EligibilityConfirm
 import ApprovalResult from '@/components/eligibility/ApprovalResult';
 import { HealthScheme } from '@/types/finternet';
 import { getEligibleSchemes } from '@/data/healthSchemes';
+import { useWallet } from '@/context/WalletContext';
 
 type FlowStage = 'checking' | 'scheme-selection' | 'consent' | 'confirmation' | 'approval';
 
 const EligibilityCheck: React.FC = () => {
   const navigate = useNavigate();
+  const { vouchers } = useWallet();
   const [stage, setStage] = useState<FlowStage>('checking');
   const [eligibleSchemes, setEligibleSchemes] = useState<HealthScheme[]>([]);
   const [selectedSchemes, setSelectedSchemes] = useState<HealthScheme[]>([]);
 
   const handleCheckComplete = () => {
-    setEligibleSchemes(getEligibleSchemes());
+    // Get active voucher scheme IDs to filter them out
+    const activeSchemeIds = vouchers
+      .filter(v => v.status === 'active' && v.schemeId)
+      .map(v => v.schemeId as string);
+    setEligibleSchemes(getEligibleSchemes(activeSchemeIds));
     setStage('scheme-selection');
   };
 

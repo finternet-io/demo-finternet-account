@@ -55,6 +55,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
           status: 'active',
           issuedAt: new Date().toISOString(),
           scheme: scheme.name,
+          schemeId: scheme.id,
           shortLabel: label,
         };
 

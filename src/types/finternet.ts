@@ -89,6 +89,7 @@ export interface Voucher {
   status: 'active' | 'used' | 'expired';
   issuedAt: string;
   scheme: string;
+  schemeId?: string;
   shortLabel?: string;
 }
 

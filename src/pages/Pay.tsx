@@ -62,8 +62,8 @@ const RECEIPTS: Record<string, ReceiptData> = {
     },
 };
 
-// Maximum amount that can be paid using a voucher per transaction
-const MAX_VOUCHER_PER_TRANSACTION = 50;
+// Per-transaction limit is 20% of voucher value
+const VOUCHER_LIMIT_PERCENTAGE = 0.2;
 
 const Pay: React.FC = () => {
     const navigate = useNavigate();
@@ -103,10 +103,11 @@ const Pay: React.FC = () => {
 
     const canUseVoucher = applicableVouchers.length > 0;
 
-    // Calculate max voucher amount for this transaction
+    // Calculate max voucher amount for this transaction (20% of voucher value)
     const getMaxVoucherAmount = () => {
         if (!selectedReceipt || !selectedVoucher) return 0;
-        return Math.min(voucherBalance, selectedReceipt.total, MAX_VOUCHER_PER_TRANSACTION);
+        const perTransactionLimit = selectedVoucher.value * VOUCHER_LIMIT_PERCENTAGE;
+        return Math.min(voucherBalance, selectedReceipt.total, perTransactionLimit);
     };
 
     const handleQRScan = () => {
@@ -140,10 +141,11 @@ const Pay: React.FC = () => {
         if (selectedReceipt) {
             const voucher = vouchers.find((v) => v.id === voucherId);
             if (voucher) {
+                const perTransactionLimit = voucher.value * VOUCHER_LIMIT_PERCENTAGE;
                 const maxVoucher = Math.min(
                     voucher.value - voucher.usedAmount,
                     selectedReceipt.total,
-                    MAX_VOUCHER_PER_TRANSACTION
+                    perTransactionLimit
                 );
                 setVoucherAmount(maxVoucher);
                 setBankAmount(selectedReceipt.total - maxVoucher);
@@ -469,7 +471,7 @@ const Pay: React.FC = () => {
                             </span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Available: ¤{voucherBalance} • Max per transaction: ¤{MAX_VOUCHER_PER_TRANSACTION}
+                            Available: ¤{voucherBalance} • Max per transaction: ¤{Math.round(selectedVoucher.value * VOUCHER_LIMIT_PERCENTAGE)}
                         </p>
                     </div>
 
