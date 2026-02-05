@@ -4,24 +4,56 @@ import MobileLayout from '@/components/layout/MobileLayout';
 import { useWallet } from '@/context/WalletContext';
 import {
     ArrowLeft,
+    ScanLine,
+    Check,
+    Receipt,
+    ShoppingCart,
+    Pill,
     Building2,
     Wallet,
     Gift,
-    ScanLine,
-    Check,
-    Upload,
-    Loader2,
-    CheckCircle2,
+    AlertCircle,
 } from 'lucide-react';
 
-type PaymentSource = 'bank' | 'wallet' | 'voucher';
-type Step = 'select' | 'qr' | 'amount' | 'confirm' | 'success' | 'receipt' | 'verifying' | 'verified';
+type Step = 'scan' | 'receipt' | 'review' | 'payment' | 'success';
 
-interface VendorInfo {
+interface ReceiptItem {
     name: string;
-    category: string;
-    id: string;
+    price: number;
 }
+
+interface ReceiptData {
+    store: string;
+    category: 'grocery' | 'medical';
+    items: ReceiptItem[];
+    total: number;
+}
+
+const RECEIPTS: Record<string, ReceiptData> = {
+    walmart: {
+        store: 'Walmart Store',
+        category: 'grocery',
+        items: [
+            { name: 'Rice (5kg)', price: 15 },
+            { name: 'Cooking Oil', price: 8 },
+            { name: 'Sugar (2kg)', price: 5 },
+        ],
+        total: 28,
+    },
+    apollo: {
+        store: 'Apollo Pharmacy',
+        category: 'medical',
+        items: [
+            { name: 'Blood Pressure Monitor', price: 45 },
+            { name: 'First Aid Kit', price: 20 },
+            { name: 'Vitamins', price: 15 },
+        ],
+        total: 80,
+    },
+};
+
+// Maximum amount that can be paid using a voucher per transaction
+const MAX_VOUCHER_PER_TRANSACTION = 50;
 
 const Pay: React.FC = () => {
     const navigate = useNavigate();
@@ -34,140 +66,124 @@ const Pay: React.FC = () => {
         redeemVoucher,
     } = useWallet();
 
-    const [step, setStep] = useState<Step>('select');
-    const [source, setSource] = useState<PaymentSource | null>(null);
+    const [step, setStep] = useState<Step>('scan');
+    const [selectedReceipt, setSelectedReceipt] = useState<ReceiptData | null>(null);
+    const [paymentMethod, setPaymentMethod] = useState<'wallet' | 'bank' | 'split' | null>(null);
     const [selectedVoucherId, setSelectedVoucherId] = useState<string | null>(null);
-    const [amount, setAmount] = useState('');
-    const [vendor, setVendor] = useState<VendorInfo | null>(null);
-    const [receiptUploaded, setReceiptUploaded] = useState(false);
+    const [voucherAmount, setVoucherAmount] = useState(0);
+    const [bankAmount, setBankAmount] = useState(0);
+    const [useSplitPayment, setUseSplitPayment] = useState(false);
+    const [showReceiptChoice, setShowReceiptChoice] = useState(false);
 
-    const activeVouchers = vouchers.filter((v) => v.status === 'active');
+    const activeVouchers = vouchers.filter((v) => v.status === 'active' && v.type === 'health');
     const selectedVoucher = vouchers.find((v) => v.id === selectedVoucherId);
+    const voucherBalance = selectedVoucher ? selectedVoucher.value - selectedVoucher.usedAmount : 0;
 
-    const getAvailableBalance = () => {
-        if (source === 'bank') return bankBalance;
-        if (source === 'wallet') return walletBalance;
-        if (source === 'voucher' && selectedVoucher) {
-            return selectedVoucher.value - selectedVoucher.usedAmount;
-        }
-        return 0;
-    };
+    const canUseVoucher = selectedReceipt?.category === 'medical' && activeVouchers.length > 0;
 
-    const handleSourceSelect = (s: PaymentSource, voucherId?: string) => {
-        setSource(s);
-        if (voucherId) setSelectedVoucherId(voucherId);
-        setStep('qr');
+    // Calculate max voucher amount for this transaction
+    const getMaxVoucherAmount = () => {
+        if (!selectedReceipt || !selectedVoucher) return 0;
+        return Math.min(voucherBalance, selectedReceipt.total, MAX_VOUCHER_PER_TRANSACTION);
     };
 
     const handleQRScan = () => {
-        // Simulate QR scan with dummy vendor data
         setTimeout(() => {
-            setVendor({
-                name: 'HealthPlus Pharmacy',
-                category: 'Healthcare',
-                id: 'vendor-001',
-            });
-            setStep('amount');
-        }, 1500);
+            setStep('receipt');
+        }, 1000);
+    };
+
+    const handleReceiptSelect = (receiptKey: string) => {
+        setSelectedReceipt(RECEIPTS[receiptKey]);
+        setStep('review');
+    };
+
+    const handleProceedToPayment = () => {
+        if (selectedReceipt) {
+            // Reset payment state
+            setPaymentMethod(null);
+            setSelectedVoucherId(null);
+            setVoucherAmount(0);
+            setBankAmount(selectedReceipt.total);
+            setUseSplitPayment(false);
+            setStep('payment');
+        }
+    };
+
+    const handleVoucherSelect = (voucherId: string) => {
+        setSelectedVoucherId(voucherId);
+        setUseSplitPayment(true);
+        setPaymentMethod('split');
+        // Initialize with default amounts
+        if (selectedReceipt) {
+            const voucher = vouchers.find((v) => v.id === voucherId);
+            if (voucher) {
+                const maxVoucher = Math.min(
+                    voucher.value - voucher.usedAmount,
+                    selectedReceipt.total,
+                    MAX_VOUCHER_PER_TRANSACTION
+                );
+                setVoucherAmount(maxVoucher);
+                setBankAmount(selectedReceipt.total - maxVoucher);
+            }
+        }
+    };
+
+    const handleVoucherAmountChange = (value: string) => {
+        const amount = parseFloat(value) || 0;
+        const maxAllowed = getMaxVoucherAmount();
+        const clampedAmount = Math.min(Math.max(0, amount), maxAllowed);
+        setVoucherAmount(clampedAmount);
+        if (selectedReceipt) {
+            setBankAmount(selectedReceipt.total - clampedAmount);
+        }
+    };
+
+    const handleBankAmountChange = (value: string) => {
+        if (!selectedReceipt) return;
+        const amount = parseFloat(value) || 0;
+        const clampedAmount = Math.min(Math.max(0, amount), selectedReceipt.total);
+        setBankAmount(clampedAmount);
+        const remainingForVoucher = selectedReceipt.total - clampedAmount;
+        const maxVoucher = getMaxVoucherAmount();
+        setVoucherAmount(Math.min(remainingForVoucher, maxVoucher));
+    };
+
+    const isSplitPaymentValid = () => {
+        if (!selectedReceipt) return false;
+        const total = voucherAmount + bankAmount;
+        return Math.abs(total - selectedReceipt.total) < 0.01 && bankAmount <= bankBalance;
     };
 
     const handleConfirmPayment = () => {
-        const paymentAmount = parseFloat(amount);
+        if (!selectedReceipt) return;
+
+        // Process payment
+        if (paymentMethod === 'wallet') {
+            updateWalletBalance(selectedReceipt.total);
+        } else if (paymentMethod === 'bank') {
+            updateBankBalance(selectedReceipt.total);
+        } else if (paymentMethod === 'split' && selectedVoucherId) {
+            if (voucherAmount > 0) {
+                redeemVoucher(selectedVoucherId, voucherAmount);
+            }
+            if (bankAmount > 0) {
+                updateBankBalance(bankAmount);
+            }
+        }
+
         setStep('success');
-
-        // Process payment after showing success
-        setTimeout(() => {
-            if (source === 'bank') {
-                updateBankBalance(paymentAmount);
-            } else if (source === 'wallet') {
-                updateWalletBalance(paymentAmount);
-            } else if (source === 'voucher' && selectedVoucherId) {
-                redeemVoucher(selectedVoucherId, paymentAmount);
-            }
-
-            // If voucher, proceed to receipt upload
-            if (source === 'voucher') {
-                setTimeout(() => setStep('receipt'), 1500);
-            }
-        }, 500);
     };
 
-    const handleReceiptUpload = () => {
-        setReceiptUploaded(true);
-        setStep('verifying');
-        setTimeout(() => setStep('verified'), 2000);
-    };
-
-    const renderSelectSource = () => (
-        <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-foreground">Select Payment Source</h2>
-
-            <button
-                onClick={() => handleSourceSelect('bank')}
-                className="w-full p-4 bg-card border border-border rounded-xl flex items-center justify-between hover:bg-accent/5 transition-colors"
-            >
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-500/10 rounded-lg">
-                        <Building2 className="w-5 h-5 text-blue-500" />
-                    </div>
-                    <div className="text-left">
-                        <p className="font-medium text-foreground">Bank Account</p>
-                        <p className="text-sm text-muted-foreground">Balance: ¤{bankBalance.toLocaleString()}</p>
-                    </div>
-                </div>
-            </button>
-
-            <button
-                onClick={() => handleSourceSelect('wallet')}
-                className="w-full p-4 bg-card border border-border rounded-xl flex items-center justify-between hover:bg-accent/5 transition-colors"
-            >
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-green-500/10 rounded-lg">
-                        <Wallet className="w-5 h-5 text-green-500" />
-                    </div>
-                    <div className="text-left">
-                        <p className="font-medium text-foreground">Wallet</p>
-                        <p className="text-sm text-muted-foreground">Balance: ¤{walletBalance.toLocaleString()}</p>
-                    </div>
-                </div>
-            </button>
-
-            {activeVouchers.length > 0 && (
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground font-medium">Vouchers</p>
-                    {activeVouchers.map((v) => (
-                        <button
-                            key={v.id}
-                            onClick={() => handleSourceSelect('voucher', v.id)}
-                            className="w-full p-4 bg-card border border-primary/30 rounded-xl flex items-center justify-between hover:bg-primary/5 transition-colors"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-primary/10 rounded-lg">
-                                    <Gift className="w-5 h-5 text-primary" />
-                                </div>
-                                <div className="text-left">
-                                    <p className="font-medium text-foreground">{v.shortLabel || v.scheme}</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        Available: ¤{(v.value - v.usedAmount).toLocaleString()}
-                                    </p>
-                                </div>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-
-    const renderQRScan = () => (
+    const renderScan = () => (
         <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6">
             <div className="relative w-64 h-64 border-2 border-dashed border-primary rounded-2xl flex items-center justify-center bg-primary/5">
                 <ScanLine className="w-16 h-16 text-primary animate-pulse" />
                 <div className="absolute inset-4 border-2 border-primary/30 rounded-xl" />
             </div>
             <div className="text-center">
-                <p className="text-lg font-medium text-foreground">Scanning QR Code...</p>
-                <p className="text-sm text-muted-foreground">Position the QR code within the frame</p>
+                <p className="text-lg font-medium text-foreground">Scan QR Code</p>
+                <p className="text-sm text-muted-foreground">Position the merchant QR code within the frame</p>
             </div>
             <button
                 onClick={handleQRScan}
@@ -178,67 +194,325 @@ const Pay: React.FC = () => {
         </div>
     );
 
-    const renderAmount = () => (
+    const renderReceipt = () => (
         <div className="space-y-6">
-            {vendor && (
-                <div className="p-4 bg-card border border-border rounded-xl">
-                    <p className="text-sm text-muted-foreground">Paying to</p>
-                    <p className="text-lg font-semibold text-foreground">{vendor.name}</p>
-                    <p className="text-sm text-muted-foreground">{vendor.category}</p>
-                </div>
-            )}
-
-            <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Amount</label>
-                <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted-foreground">¤</span>
-                    <input
-                        type="number"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="0"
-                        className="w-full pl-10 pr-4 py-4 text-2xl font-semibold bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                    Available: ¤{getAvailableBalance().toLocaleString()}
-                </p>
+            <div className="text-center">
+                <p className="text-lg font-semibold text-foreground">Upload Receipt</p>
+                <p className="text-sm text-muted-foreground">Upload your receipt to verify the purchase</p>
             </div>
 
+            {/* Upload Button */}
             <button
-                onClick={() => setStep('confirm')}
-                disabled={!amount || parseFloat(amount) <= 0 || parseFloat(amount) > getAvailableBalance()}
-                className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => setShowReceiptChoice(true)}
+                className="w-full p-8 border-2 border-dashed border-primary/50 rounded-2xl flex flex-col items-center justify-center gap-4 hover:bg-primary/5 transition-colors"
             >
-                Continue
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                    <Receipt className="w-8 h-8 text-primary" />
+                </div>
+                <div className="text-center">
+                    <p className="font-medium text-foreground">Tap to Upload Receipt</p>
+                    <p className="text-sm text-muted-foreground">Supported: JPG, PNG, PDF</p>
+                </div>
             </button>
+
+            {/* Receipt Selection Modal */}
+            {showReceiptChoice && (
+                <div className="fixed inset-0 bg-black/50 flex items-end justify-center z-50">
+                    <div className="bg-card w-full max-w-md rounded-t-2xl p-6 space-y-4 animate-slide-up">
+                        <div className="flex items-center justify-between">
+                            <p className="text-lg font-semibold text-foreground">Select Receipt</p>
+                            <button
+                                onClick={() => setShowReceiptChoice(false)}
+                                className="p-2 hover:bg-accent/10 rounded-lg"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <p className="text-sm text-muted-foreground">Choose a receipt for demo purposes</p>
+
+                        <div className="space-y-3">
+                            <button
+                                onClick={() => {
+                                    setShowReceiptChoice(false);
+                                    handleReceiptSelect('walmart');
+                                }}
+                                className="w-full p-4 bg-background border border-border rounded-xl flex items-center gap-4 hover:bg-accent/5 transition-colors"
+                            >
+                                <div className="p-3 bg-blue-500/10 rounded-lg">
+                                    <ShoppingCart className="w-6 h-6 text-blue-500" />
+                                </div>
+                                <div className="text-left flex-1">
+                                    <p className="font-medium text-foreground">Walmart Store</p>
+                                    <p className="text-sm text-muted-foreground">Grocery Items • ¤28</p>
+                                </div>
+                            </button>
+
+                            <button
+                                onClick={() => {
+                                    setShowReceiptChoice(false);
+                                    handleReceiptSelect('apollo');
+                                }}
+                                className="w-full p-4 bg-background border border-border rounded-xl flex items-center gap-4 hover:bg-accent/5 transition-colors"
+                            >
+                                <div className="p-3 bg-green-500/10 rounded-lg">
+                                    <Pill className="w-6 h-6 text-green-500" />
+                                </div>
+                                <div className="text-left flex-1">
+                                    <p className="font-medium text-foreground">Apollo Pharmacy</p>
+                                    <p className="text-sm text-muted-foreground">Medical Items • ¤80</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 
-    const renderConfirm = () => (
+    const renderReview = () => (
         <div className="space-y-6">
-            <div className="p-6 bg-card border border-border rounded-xl space-y-4">
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">Amount</span>
-                    <span className="font-semibold text-foreground">¤{parseFloat(amount).toLocaleString()}</span>
+            {selectedReceipt && (
+                <>
+                    <div className="p-4 bg-card border border-border rounded-xl">
+                        <div className="flex items-center gap-3 mb-4">
+                            {selectedReceipt.category === 'grocery' ? (
+                                <ShoppingCart className="w-6 h-6 text-blue-500" />
+                            ) : (
+                                <Pill className="w-6 h-6 text-green-500" />
+                            )}
+                            <div>
+                                <p className="font-semibold text-foreground">{selectedReceipt.store}</p>
+                                <p className="text-sm text-muted-foreground capitalize">{selectedReceipt.category}</p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2 border-t border-border pt-4">
+                            {selectedReceipt.items.map((item, idx) => (
+                                <div key={idx} className="flex justify-between text-sm">
+                                    <span className="text-muted-foreground">{item.name}</span>
+                                    <span className="font-medium text-foreground">¤{item.price}</span>
+                                </div>
+                            ))}
+                            <div className="flex justify-between pt-2 border-t border-border">
+                                <span className="font-semibold text-foreground">Total</span>
+                                <span className="font-bold text-foreground text-lg">¤{selectedReceipt.total}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={handleProceedToPayment}
+                        className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold"
+                    >
+                        Proceed to Payment
+                    </button>
+                </>
+            )}
+        </div>
+    );
+
+    const renderPayment = () => (
+        <div className="space-y-6">
+            <div className="p-4 bg-card border border-border rounded-xl">
+                <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Amount to Pay</span>
+                    <span className="text-2xl font-bold text-foreground">¤{selectedReceipt?.total}</span>
                 </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">To</span>
-                    <span className="font-medium text-foreground">{vendor?.name}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">From</span>
-                    <span className="font-medium text-foreground">
-                        {source === 'bank' && 'Bank Account'}
-                        {source === 'wallet' && 'Wallet'}
-                        {source === 'voucher' && selectedVoucher?.shortLabel}
-                    </span>
-                </div>
+                <p className="text-sm text-muted-foreground mt-1">{selectedReceipt?.store}</p>
             </div>
+
+            {!useSplitPayment && (
+                <div className="space-y-3">
+                    <p className="text-sm font-medium text-foreground">Select Payment Method</p>
+
+                    {/* Bank Option */}
+                    <button
+                        onClick={() => {
+                            setPaymentMethod('bank');
+                            setSelectedVoucherId(null);
+                            setUseSplitPayment(false);
+                        }}
+                        className={`w-full p-4 border rounded-xl flex items-center gap-3 transition-colors ${paymentMethod === 'bank' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-accent/5'
+                            }`}
+                    >
+                        <div className="p-2 bg-blue-500/10 rounded-lg">
+                            <Building2 className="w-5 h-5 text-blue-500" />
+                        </div>
+                        <div className="text-left flex-1">
+                            <p className="font-medium text-foreground">Bank Account</p>
+                            <p className="text-sm text-muted-foreground">Balance: ¤{bankBalance}</p>
+                        </div>
+                        {paymentMethod === 'bank' && <Check className="w-5 h-5 text-primary" />}
+                    </button>
+
+                    {/* Wallet Option */}
+                    <button
+                        onClick={() => {
+                            setPaymentMethod('wallet');
+                            setSelectedVoucherId(null);
+                            setUseSplitPayment(false);
+                        }}
+                        className={`w-full p-4 border rounded-xl flex items-center gap-3 transition-colors ${paymentMethod === 'wallet' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-accent/5'
+                            }`}
+                    >
+                        <div className="p-2 bg-green-500/10 rounded-lg">
+                            <Wallet className="w-5 h-5 text-green-500" />
+                        </div>
+                        <div className="text-left flex-1">
+                            <p className="font-medium text-foreground">Wallet</p>
+                            <p className="text-sm text-muted-foreground">Balance: ¤{walletBalance}</p>
+                        </div>
+                        {paymentMethod === 'wallet' && <Check className="w-5 h-5 text-primary" />}
+                    </button>
+
+                    {/* Voucher Options - Only for medical */}
+                    {canUseVoucher && (
+                        <div className="space-y-2">
+                            <p className="text-sm text-muted-foreground font-medium mt-4">
+                                Use Health Voucher (Split Payment)
+                            </p>
+                            {activeVouchers.map((v) => {
+                                const available = v.value - v.usedAmount;
+                                return (
+                                    <button
+                                        key={v.id}
+                                        onClick={() => handleVoucherSelect(v.id)}
+                                        className="w-full p-4 border border-primary/30 bg-card rounded-xl flex items-center gap-3 hover:bg-primary/5 transition-colors"
+                                    >
+                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                            <Gift className="w-5 h-5 text-primary" />
+                                        </div>
+                                        <div className="text-left flex-1">
+                                            <p className="font-medium text-foreground">{v.shortLabel || v.scheme}</p>
+                                            <p className="text-sm text-muted-foreground">Available: ¤{available}</p>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* No voucher message for grocery */}
+                    {selectedReceipt?.category === 'grocery' && activeVouchers.length > 0 && (
+                        <div className="p-3 bg-muted/50 rounded-lg">
+                            <p className="text-sm text-muted-foreground">
+                                💡 Health vouchers can only be used for medical purchases
+                            </p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Split Payment UI */}
+            {useSplitPayment && selectedVoucher && (
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-foreground">Split Payment</p>
+                        <button
+                            onClick={() => {
+                                setUseSplitPayment(false);
+                                setPaymentMethod(null);
+                                setSelectedVoucherId(null);
+                            }}
+                            className="text-sm text-primary hover:underline"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+
+                    {/* Voucher Info */}
+                    <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Gift className="w-4 h-4 text-primary" />
+                            <span className="text-sm font-medium text-foreground">
+                                {selectedVoucher.shortLabel || selectedVoucher.scheme}
+                            </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            Available: ¤{voucherBalance} • Max per transaction: ¤{MAX_VOUCHER_PER_TRANSACTION}
+                        </p>
+                    </div>
+
+                    {/* Voucher Amount Input */}
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <Gift className="w-4 h-4 text-primary" />
+                            From Voucher
+                        </label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">¤</span>
+                            <input
+                                type="number"
+                                value={voucherAmount || ''}
+                                onChange={(e) => handleVoucherAmountChange(e.target.value)}
+                                min={0}
+                                max={getMaxVoucherAmount()}
+                                className="w-full pl-8 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            Max: ¤{getMaxVoucherAmount()}
+                        </p>
+                    </div>
+
+                    {/* Bank Amount Input */}
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <Building2 className="w-4 h-4 text-blue-500" />
+                            From Bank Account
+                        </label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">¤</span>
+                            <input
+                                type="number"
+                                value={bankAmount || ''}
+                                onChange={(e) => handleBankAmountChange(e.target.value)}
+                                min={0}
+                                max={selectedReceipt?.total || 0}
+                                className="w-full pl-8 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            Bank Balance: ¤{bankBalance}
+                        </p>
+                    </div>
+
+                    {/* Total Summary */}
+                    <div className="p-3 bg-card border border-border rounded-lg space-y-2">
+                        <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Voucher</span>
+                            <span className="font-medium">¤{voucherAmount.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Bank</span>
+                            <span className="font-medium">¤{bankAmount.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm pt-2 border-t border-border">
+                            <span className="font-semibold">Total</span>
+                            <span className={`font-bold ${Math.abs(voucherAmount + bankAmount - (selectedReceipt?.total || 0)) < 0.01 ? 'text-green-600' : 'text-red-500'}`}>
+                                ¤{(voucherAmount + bankAmount).toFixed(2)}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Validation Warning */}
+                    {!isSplitPaymentValid() && (
+                        <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
+                            <AlertCircle className="w-4 h-4 text-red-500" />
+                            <p className="text-sm text-red-600">
+                                {bankAmount > bankBalance
+                                    ? 'Insufficient bank balance'
+                                    : `Total must equal ¤${selectedReceipt?.total}`}
+                            </p>
+                        </div>
+                    )}
+                </div>
+            )}
 
             <button
                 onClick={handleConfirmPayment}
-                className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold"
+                disabled={!paymentMethod || (useSplitPayment && !isSplitPaymentValid())}
+                className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 Confirm Payment
             </button>
@@ -252,54 +526,12 @@ const Pay: React.FC = () => {
             </div>
             <div className="text-center">
                 <p className="text-2xl font-bold text-foreground">Payment Successful!</p>
-                <p className="text-muted-foreground">¤{parseFloat(amount).toLocaleString()} paid to {vendor?.name}</p>
-            </div>
-            {source !== 'voucher' && (
-                <button
-                    onClick={() => navigate('/')}
-                    className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium"
-                >
-                    Done
-                </button>
-            )}
-        </div>
-    );
-
-    const renderReceipt = () => (
-        <div className="space-y-6">
-            <div className="text-center">
-                <p className="text-lg font-semibold text-foreground">Upload Receipt</p>
-                <p className="text-sm text-muted-foreground">Please upload the receipt to verify voucher usage</p>
-            </div>
-
-            <button
-                onClick={handleReceiptUpload}
-                className="w-full p-8 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-3 hover:bg-accent/5 transition-colors"
-            >
-                <Upload className="w-10 h-10 text-muted-foreground" />
-                <span className="text-muted-foreground">Tap to upload receipt</span>
-            </button>
-        </div>
-    );
-
-    const renderVerifying = () => (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6">
-            <Loader2 className="w-16 h-16 text-primary animate-spin" />
-            <div className="text-center">
-                <p className="text-lg font-semibold text-foreground">Verifying Receipt...</p>
-                <p className="text-sm text-muted-foreground">Checking if voucher was used correctly</p>
-            </div>
-        </div>
-    );
-
-    const renderVerified = () => (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6">
-            <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center">
-                <CheckCircle2 className="w-10 h-10 text-green-500" />
-            </div>
-            <div className="text-center">
-                <p className="text-2xl font-bold text-foreground">Verified!</p>
-                <p className="text-muted-foreground">Voucher used correctly at {vendor?.name}</p>
+                <p className="text-muted-foreground">¤{selectedReceipt?.total} paid to {selectedReceipt?.store}</p>
+                {paymentMethod === 'split' && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                        (¤{voucherAmount} from voucher + ¤{bankAmount} from bank)
+                    </p>
+                )}
             </div>
             <button
                 onClick={() => navigate('/')}
@@ -312,15 +544,26 @@ const Pay: React.FC = () => {
 
     const getTitle = () => {
         switch (step) {
-            case 'select': return 'Pay';
-            case 'qr': return 'Scan QR';
-            case 'amount': return 'Enter Amount';
-            case 'confirm': return 'Confirm';
-            case 'success': return 'Success';
+            case 'scan': return 'Scan QR';
             case 'receipt': return 'Upload Receipt';
-            case 'verifying': return 'Verifying';
-            case 'verified': return 'Verified';
+            case 'review': return 'Review';
+            case 'payment': return 'Payment';
+            case 'success': return 'Success';
             default: return 'Pay';
+        }
+    };
+
+    const handleBack = () => {
+        if (step === 'scan') {
+            navigate('/');
+        } else if (step === 'receipt') {
+            setStep('scan');
+        } else if (step === 'review') {
+            setStep('receipt');
+        } else if (step === 'payment') {
+            setStep('review');
+        } else if (step === 'success') {
+            navigate('/');
         }
     };
 
@@ -329,17 +572,7 @@ const Pay: React.FC = () => {
             <div className="screen-padding">
                 <div className="flex items-center gap-3 mb-6">
                     <button
-                        onClick={() => {
-                            if (step === 'select' || step === 'verified' || (step === 'success' && source !== 'voucher')) {
-                                navigate('/');
-                            } else if (step === 'qr') {
-                                setStep('select');
-                            } else if (step === 'amount') {
-                                setStep('qr');
-                            } else if (step === 'confirm') {
-                                setStep('amount');
-                            }
-                        }}
+                        onClick={handleBack}
                         className="p-2 hover:bg-accent/10 rounded-lg transition-colors"
                     >
                         <ArrowLeft className="w-5 h-5 text-foreground" />
@@ -347,14 +580,11 @@ const Pay: React.FC = () => {
                     <h1 className="text-xl font-bold text-foreground">{getTitle()}</h1>
                 </div>
 
-                {step === 'select' && renderSelectSource()}
-                {step === 'qr' && renderQRScan()}
-                {step === 'amount' && renderAmount()}
-                {step === 'confirm' && renderConfirm()}
-                {step === 'success' && renderSuccess()}
+                {step === 'scan' && renderScan()}
                 {step === 'receipt' && renderReceipt()}
-                {step === 'verifying' && renderVerifying()}
-                {step === 'verified' && renderVerified()}
+                {step === 'review' && renderReview()}
+                {step === 'payment' && renderPayment()}
+                {step === 'success' && renderSuccess()}
             </div>
         </MobileLayout>
     );

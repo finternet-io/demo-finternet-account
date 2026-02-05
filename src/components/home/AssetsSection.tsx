@@ -5,7 +5,7 @@ import { Asset } from '@/types/finternet';
 const assets: Asset[] = [
   { id: '1', name: 'Agri Warehouse Receipt', value: 8000, currency: '¤' },
   { id: '2', name: 'Household Gold', value: 2000, currency: '¤' },
-  { id: '3', name: 'Agri Warehouse Receipt', value: 4000, currency: '¤' },
+  { id: '3', name: 'Stocks', value: 4000, currency: '¤' },
   { id: '4', name: 'Govt. Securities', value: 500, currency: '¤' },
 ];
 

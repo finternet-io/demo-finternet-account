@@ -13,7 +13,7 @@ const Header: React.FC = () => {
         </button>
         <div className="flex items-center gap-2">
           <img
-            src="/Finternet-logo-blue.svg"
+            src="/fnet-logo-blue-1-scaled.png"
             alt="Finternet"
             className="h-8 w-auto"
           />
