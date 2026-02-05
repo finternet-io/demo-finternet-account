@@ -38,8 +38,8 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
 
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [auditTrail, setAuditTrail] = useState<AuditEntry[]>([]);
-  const [bankBalance, setBankBalance] = useState(200);
-  const [walletBalance, setWalletBalance] = useState(100);
+  const [bankBalance, setBankBalance] = useState(4000);
+  const [walletBalance, setWalletBalance] = useState(3000);
 
   const addVoucher = (voucher: Voucher) => {
     setVouchers((prev) => [...prev, voucher]);

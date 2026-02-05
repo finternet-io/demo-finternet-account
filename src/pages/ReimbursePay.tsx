@@ -124,7 +124,6 @@ const ReimbursePay: React.FC = () => {
     const handleReceiptSelect = (receiptKey: string) => {
         const receipt = RECEIPTS[receiptKey];
         setSelectedReceipt(receipt);
-        setPaymentAmount(receipt.total.toString());
         setShowReceiptChoice(false);
         setStep('review');
     };
@@ -147,7 +146,9 @@ const ReimbursePay: React.FC = () => {
 
         if (matchingVoucher) {
             const availableBalance = matchingVoucher.value - matchingVoucher.usedAmount;
-            const reimbursementAmount = Math.min(amount, availableBalance);
+            // Per-transaction limit is 20% of voucher value
+            const perTransactionLimit = matchingVoucher.value * 0.2;
+            const reimbursementAmount = Math.min(amount, availableBalance, perTransactionLimit);
 
             if (reimbursementAmount > 0) {
                 // Process reimbursement
@@ -190,68 +191,73 @@ const ReimbursePay: React.FC = () => {
     };
 
     const renderScan = () => (
-        <div className="flex flex-col items-center justify-center min-h-[60vh]">
-            <div className="relative w-48 h-48 mb-8">
-                <div className="absolute inset-0 border-2 border-primary/30 rounded-2xl" />
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-2xl" />
-                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-2xl" />
-                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-2xl" />
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-2xl" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <ScanLine className="w-16 h-16 text-primary/50" />
-                </div>
-                <div className="absolute inset-x-4 top-1/2 h-0.5 bg-primary/50 animate-pulse" />
+        <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6">
+            <div className="relative w-64 h-64 border-2 border-dashed border-primary rounded-2xl flex items-center justify-center bg-primary/5">
+                <ScanLine className="w-16 h-16 text-primary animate-pulse" />
+                <div className="absolute inset-4 border-2 border-primary/30 rounded-xl" />
             </div>
-            <p className="text-muted-foreground text-center mb-6">
-                Point camera at QR code to scan
-            </p>
+            <div className="text-center">
+                <p className="text-lg font-medium text-foreground">Scan QR Code</p>
+                <p className="text-sm text-muted-foreground">Position the merchant QR code within the frame</p>
+            </div>
             <button
                 onClick={handleQRScan}
-                className="btn-primary px-8"
+                className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium"
             >
                 Scan
             </button>
         </div>
     );
 
-    const renderAmountEntry = () => (
-        <div className="space-y-6">
-            <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">Enter payment amount</p>
-                <div className="flex items-center justify-center gap-2">
-                    <span className="text-4xl font-bold text-foreground">¤</span>
-                    <input
-                        type="number"
-                        value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(e.target.value)}
-                        placeholder="0"
-                        className="text-5xl font-bold text-foreground bg-transparent border-none outline-none w-40 text-center"
-                        autoFocus
-                    />
+    const renderAmountEntry = () => {
+        const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+            const value = e.target.value;
+            // Prevent negative values
+            if (value === '' || parseFloat(value) >= 0) {
+                setPaymentAmount(value);
+            }
+        };
+
+        return (
+            <div className="space-y-6">
+                <div className="text-center py-8">
+                    <p className="text-muted-foreground mb-4">Enter payment amount</p>
+                    <div className="flex items-center justify-center gap-2">
+                        <span className="text-4xl font-bold text-foreground">¤</span>
+                        <input
+                            type="number"
+                            value={paymentAmount}
+                            onChange={handleAmountChange}
+                            placeholder="0"
+                            min="0"
+                            className="text-5xl font-bold text-foreground bg-transparent border-none outline-none w-40 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            autoFocus
+                        />
+                    </div>
                 </div>
-            </div>
 
-            <div className="grid grid-cols-3 gap-3">
-                {[50, 100, 200, 500, 1000, 2000].map((preset) => (
-                    <button
-                        key={preset}
-                        onClick={() => setPaymentAmount(preset.toString())}
-                        className="p-3 border border-border rounded-xl text-foreground hover:bg-accent/10 transition-colors"
-                    >
-                        ¤{preset}
-                    </button>
-                ))}
-            </div>
+                <div className="grid grid-cols-3 gap-3">
+                    {[50, 100, 200, 500, 1000, 2000].map((preset) => (
+                        <button
+                            key={preset}
+                            onClick={() => setPaymentAmount(preset.toString())}
+                            className="p-3 border border-border rounded-xl text-foreground hover:bg-accent/10 transition-colors"
+                        >
+                            ¤{preset}
+                        </button>
+                    ))}
+                </div>
 
-            <button
-                onClick={handleProceedToPayment}
-                disabled={amount <= 0}
-                className="btn-primary w-full disabled:opacity-50"
-            >
-                Continue
-            </button>
-        </div>
-    );
+                <button
+                    onClick={handleProceedToPayment}
+                    disabled={amount <= 0}
+                    className="btn-primary w-full disabled:opacity-50"
+                >
+                    Continue
+                </button>
+            </div>
+        );
+    };
 
     const renderPaymentMethod = () => (
         <div className="space-y-6">
@@ -384,7 +390,7 @@ const ReimbursePay: React.FC = () => {
                                 </div>
                                 <div className="text-left flex-1">
                                     <p className="font-medium text-foreground">Walmart Store</p>
-                                    <p className="text-sm text-muted-foreground">Grocery Items • ¤28</p>
+                                    <p className="text-sm text-muted-foreground">Grocery Items</p>
                                 </div>
                             </button>
 
@@ -397,7 +403,7 @@ const ReimbursePay: React.FC = () => {
                                 </div>
                                 <div className="text-left flex-1">
                                     <p className="font-medium text-foreground">Apollo Pharmacy</p>
-                                    <p className="text-sm text-muted-foreground">Medical Items • ¤80</p>
+                                    <p className="text-sm text-muted-foreground">Medical Items</p>
                                 </div>
                             </button>
 
@@ -410,7 +416,7 @@ const ReimbursePay: React.FC = () => {
                                 </div>
                                 <div className="text-left flex-1">
                                     <p className="font-medium text-foreground">AIIMS Hospital</p>
-                                    <p className="text-sm text-muted-foreground">Cancer Treatment • ¤700</p>
+                                    <p className="text-sm text-muted-foreground">Cancer Treatment</p>
                                 </div>
                             </button>
                         </div>
@@ -439,6 +445,25 @@ const ReimbursePay: React.FC = () => {
             }
         };
 
+        // Compute scaled item prices proportionally to match paid amount
+        const originalTotal = selectedReceipt.total;
+        const scaleFactor = amount / originalTotal;
+        const scaledItems = selectedReceipt.items.map((item, index, arr) => {
+            if (index === arr.length - 1) {
+                // Last item gets the remainder to avoid rounding errors
+                const previousSum = arr.slice(0, -1).reduce((sum, i) =>
+                    sum + Math.round(i.price * scaleFactor * 100) / 100, 0);
+                return {
+                    name: item.name,
+                    price: Math.round((amount - previousSum) * 100) / 100
+                };
+            }
+            return {
+                name: item.name,
+                price: Math.round(item.price * scaleFactor * 100) / 100
+            };
+        });
+
         return (
             <div className="space-y-6">
                 {/* Store Info */}
@@ -458,26 +483,18 @@ const ReimbursePay: React.FC = () => {
                         <p className="font-medium text-foreground">Receipt Items</p>
                     </div>
                     <div className="divide-y divide-border">
-                        {selectedReceipt.items.map((item, index) => (
+                        {scaledItems.map((item, index) => (
                             <div key={index} className="p-4 flex items-center justify-between">
                                 <p className="text-foreground">{item.name}</p>
-                                <p className="font-medium text-foreground">¤{item.price}</p>
+                                <p className="font-medium text-foreground">¤{item.price.toFixed(2)}</p>
                             </div>
                         ))}
                     </div>
                     <div className="p-4 border-t border-border bg-accent/5">
                         <div className="flex items-center justify-between">
                             <p className="font-semibold text-foreground">Receipt Total</p>
-                            <p className="text-lg font-bold text-foreground">¤{selectedReceipt.total}</p>
+                            <p className="text-lg font-bold text-foreground">¤{amount}</p>
                         </div>
-                    </div>
-                </div>
-
-                {/* Payment Info */}
-                <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl">
-                    <div className="flex items-center justify-between">
-                        <p className="text-muted-foreground">You Paid</p>
-                        <p className="font-bold text-foreground">¤{amount}</p>
                     </div>
                 </div>
 
