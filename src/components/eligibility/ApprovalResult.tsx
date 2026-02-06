@@ -153,93 +153,140 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
     );
   }
 
+  // Get scheme-specific do's and don'ts
+  const getSchemeDos = (scheme: HealthScheme) => {
+    const baseDos = [
+      `Use at ${scheme.approvedVendors.join(' or ')}`,
+      `Complete purchase within ${scheme.validityDays} days`,
+      'Keep receipt for your records',
+    ];
+
+    if (scheme.purpose.toLowerCase().includes('equipment')) {
+      baseDos.push('Purchase medical equipment as per voucher purpose');
+    } else if (scheme.purpose.toLowerCase().includes('chronic')) {
+      baseDos.push('Use for chronic disease management expenses');
+    } else if (scheme.purpose.toLowerCase().includes('diagnostic')) {
+      baseDos.push('Use for laboratory tests and diagnostic procedures');
+    } else if (scheme.purpose.toLowerCase().includes('medicine')) {
+      baseDos.push('Use for prescribed medications only');
+    } else {
+      baseDos.push('Use for approved medical expenses');
+    }
+
+    return baseDos;
+  };
+
+  const getSchemeDonts = (scheme: HealthScheme) => {
+    return [
+      'Cannot be used for non-medical purchases',
+      'Cannot be converted to cash',
+      `Cannot be used at unapproved vendors`,
+      'Cannot be transferred to another person',
+    ];
+  };
+
   return (
     <div className="animate-slide-in-bottom">
       {/* Success Header */}
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-success/10 rounded-full mb-4">
           <Sparkles className="w-4 h-4 text-success" />
-          <span className="text-sm font-medium text-success">Application Approved!</span>
+          <span className="text-sm font-medium text-success">
+            {selectedSchemes.length} Benefit{selectedSchemes.length > 1 ? 's' : ''} Approved!
+          </span>
         </div>
+        <p className="text-sm text-muted-foreground">
+          Total Coverage: <span className="font-bold text-foreground">¤{totalCoverage.toLocaleString()}</span>
+        </p>
       </div>
 
-      {/* Voucher Card */}
-      <div className="voucher-card mb-6">
-        <div className="relative z-10">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Gift className="w-5 h-5" />
-              <span className="text-sm font-medium opacity-90">
-                Purpose-Bound Health Voucher
-              </span>
+      {/* Show each voucher with its do's and don'ts */}
+      <div className="space-y-6">
+        {selectedSchemes.map((scheme, index) => (
+          <div key={scheme.id} className="space-y-4">
+            {/* Voucher number indicator */}
+            {selectedSchemes.length > 1 && (
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 bg-primary text-white rounded-full text-xs flex items-center justify-center font-bold">
+                  {index + 1}
+                </span>
+                <span className="text-sm font-medium text-foreground">of {selectedSchemes.length} vouchers</span>
+              </div>
+            )}
+
+            {/* Voucher Card */}
+            <div className="voucher-card">
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Gift className="w-5 h-5" />
+                    <span className="text-sm font-medium opacity-90">
+                      Purpose-Bound Health Voucher
+                    </span>
+                  </div>
+                  <span className="px-2 py-1 bg-white/20 rounded-full text-xs">
+                    Active
+                  </span>
+                </div>
+
+                <p className="text-3xl font-bold mb-2">
+                  ¤{scheme.coverage.toLocaleString()}
+                </p>
+
+                <div className="space-y-2 text-sm opacity-90">
+                  <p><strong>Scheme:</strong> {scheme.name}</p>
+                  <p><strong>Purpose:</strong> {scheme.purpose}</p>
+                  <p><strong>Validity:</strong> {scheme.validityDays} days</p>
+                  <p><strong>Valid at:</strong> {scheme.approvedVendors.join(', ')}</p>
+                </div>
+              </div>
             </div>
-            <span className="px-2 py-1 bg-white/20 rounded-full text-xs">
-              Active
-            </span>
-          </div>
 
-          <p className="text-3xl font-bold mb-2">
-            ¤{primaryScheme.coverage.toLocaleString()}
-          </p>
+            {/* Do's and Don'ts for this voucher */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="section-card">
+                <div className="flex items-center gap-2 mb-3">
+                  <CheckSquare className="w-4 h-4 text-success" />
+                  <h3 className="text-sm font-semibold text-foreground">Do's</h3>
+                </div>
+                <ul className="space-y-2">
+                  {getSchemeDos(scheme).map((item, idx) => (
+                    <li key={idx} className="text-xs text-muted-foreground flex items-start gap-1">
+                      <CheckCircle className="w-3 h-3 text-success mt-0.5 flex-shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          <div className="space-y-2 text-sm opacity-90">
-            <p><strong>Purpose:</strong> {primaryScheme.purpose}</p>
-            <p><strong>Validity:</strong> {primaryScheme.validityDays} days</p>
-            <p><strong>Valid at:</strong> {primaryScheme.approvedVendors.join(', ')}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Benefits Summary */}
-      <div className="section-card mb-4">
-        <h3 className="text-sm font-semibold text-foreground mb-3">Benefits Approved</h3>
-        <div className="space-y-2">
-          {selectedSchemes.map((scheme) => (
-            <div key={scheme.id} className="flex items-center justify-between bg-secondary/50 rounded-lg p-3">
-              <span className="text-sm text-foreground">{scheme.name}</span>
-              <span className="text-sm font-semibold text-primary">¤{scheme.coverage.toLocaleString()}</span>
+              <div className="section-card">
+                <div className="flex items-center gap-2 mb-3">
+                  <XSquare className="w-4 h-4 text-destructive" />
+                  <h3 className="text-sm font-semibold text-foreground">Don'ts</h3>
+                </div>
+                <ul className="space-y-2">
+                  {getSchemeDonts(scheme).map((item, idx) => (
+                    <li key={idx} className="text-xs text-muted-foreground flex items-start gap-1">
+                      <XSquare className="w-3 h-3 text-destructive mt-0.5 flex-shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Do's and Don'ts */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="section-card">
-          <div className="flex items-center gap-2 mb-3">
-            <CheckSquare className="w-4 h-4 text-success" />
-            <h3 className="text-sm font-semibold text-foreground">Do's</h3>
+            {/* Separator between vouchers */}
+            {index < selectedSchemes.length - 1 && (
+              <div className="border-t border-border my-4" />
+            )}
           </div>
-          <ul className="space-y-2">
-            {dos.map((item, index) => (
-              <li key={index} className="text-xs text-muted-foreground flex items-start gap-1">
-                <CheckCircle className="w-3 h-3 text-success mt-0.5 flex-shrink-0" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="section-card">
-          <div className="flex items-center gap-2 mb-3">
-            <XSquare className="w-4 h-4 text-destructive" />
-            <h3 className="text-sm font-semibold text-foreground">Don'ts</h3>
-          </div>
-          <ul className="space-y-2">
-            {donts.map((item, index) => (
-              <li key={index} className="text-xs text-muted-foreground flex items-start gap-1">
-                <XSquare className="w-3 h-3 text-destructive mt-0.5 flex-shrink-0" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
+        ))}
       </div>
 
       {/* Wallet Update Notice */}
-      <div className="bg-secondary rounded-xl p-4 mb-6">
+      <div className="bg-secondary rounded-xl p-4 my-6">
         <p className="text-sm text-muted-foreground text-center">
-          This voucher has been added to your <strong className="text-foreground">Wallet</strong> and
+          {selectedSchemes.length > 1 ? 'These vouchers have' : 'This voucher has'} been added to your <strong className="text-foreground">Wallet</strong> and
           <strong className="text-foreground"> Health Entitlements</strong>.
         </p>
       </div>

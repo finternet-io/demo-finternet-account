@@ -183,7 +183,7 @@ const ReimbursePay: React.FC = () => {
             case 'amount': return 'Enter Amount';
             case 'pay-method': return 'Payment Method';
             case 'payment-success': return 'Payment Complete';
-            case 'upload': return 'Upload Receipt';
+            case 'upload': return 'Claim Expenses';
             case 'review': return 'Review Receipt';
             case 'reimbursement': return 'Reimbursement';
             default: return 'Pay';
@@ -333,7 +333,7 @@ const ReimbursePay: React.FC = () => {
                     className="btn-primary w-full flex items-center justify-center gap-2"
                 >
                     <Upload className="w-5 h-5" />
-                    Upload Receipt
+                    Claim Expenses against Voucher
                 </button>
                 <button
                     onClick={handleSkipReceipt}
@@ -349,7 +349,7 @@ const ReimbursePay: React.FC = () => {
         <div className="space-y-6">
             <div className="text-center py-4">
                 <p className="text-muted-foreground">
-                    Upload receipt to check if you're eligible for reimbursement
+                    Upload your receipt to claim expenses against your health voucher
                 </p>
             </div>
 
