@@ -84,6 +84,7 @@ export interface Voucher {
   currency: string;
   purpose: string;
   validUntil: string;
+  validityDays: number;
   approvedVendors: string[];
   usedAmount: number;
   status: 'active' | 'used' | 'expired';

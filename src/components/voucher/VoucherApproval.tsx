@@ -43,6 +43,7 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
         currency: '¤',
         purpose: scheme.purpose,
         validUntil: validUntil.toISOString(),
+        validityDays: scheme.validityDays,
         approvedVendors: scheme.approvedVendors,
         usedAmount: 0,
         status: 'active',

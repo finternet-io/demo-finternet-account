@@ -68,7 +68,14 @@ const MoneySection: React.FC = () => {
                     {voucher.shortLabel || `${voucher.type.charAt(0).toUpperCase() + voucher.type.slice(1)} Voucher`}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Valid until {new Date(voucher.validUntil).toLocaleDateString('en-NG')}
+                    Valid until {(() => {
+                      if (voucher.validityDays && voucher.issuedAt) {
+                        const issuedDate = new Date(voucher.issuedAt);
+                        issuedDate.setDate(issuedDate.getDate() + voucher.validityDays);
+                        return issuedDate.toLocaleDateString('en-NG');
+                      }
+                      return new Date(voucher.validUntil).toLocaleDateString('en-NG');
+                    })()}
                   </span>
                 </div>
               </div>

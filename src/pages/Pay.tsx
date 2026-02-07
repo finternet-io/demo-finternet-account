@@ -13,13 +13,20 @@ import {
     Wallet,
     Gift,
     AlertCircle,
+    CheckCircle,
+    XCircle,
 } from 'lucide-react';
 
 type Step = 'scan' | 'receipt' | 'review' | 'payment' | 'success';
 
+// Item categories for voucher policy validation
+type ItemCategory = 'medical-equipment' | 'first-aid' | 'vitamins-supplements' | 'prescription-medicine' |
+    'diagnostic' | 'consultation' | 'treatment' | 'grocery' | 'preventive-care';
+
 interface ReceiptItem {
     name: string;
     price: number;
+    category: ItemCategory;
 }
 
 interface ReceiptData {
@@ -29,14 +36,24 @@ interface ReceiptData {
     total: number;
 }
 
+// Voucher purpose to allowed item categories mapping
+const VOUCHER_POLICY: Record<string, ItemCategory[]> = {
+    'Medical equipment only': ['medical-equipment', 'first-aid'],
+    'Chronic disease management': ['prescription-medicine', 'consultation', 'treatment', 'diagnostic'],
+    'Diagnostic tests only': ['diagnostic'],
+    'Prescription medicines only': ['prescription-medicine'],
+    'Emergency treatment': ['treatment', 'consultation', 'prescription-medicine', 'diagnostic', 'medical-equipment'],
+    'Preventive care': ['preventive-care', 'diagnostic', 'consultation', 'vitamins-supplements'],
+};
+
 const RECEIPTS: Record<string, ReceiptData> = {
     walmart: {
         store: 'Walmart Store',
         category: 'grocery',
         items: [
-            { name: 'Rice (5kg)', price: 15 },
-            { name: 'Cooking Oil', price: 8 },
-            { name: 'Sugar (2kg)', price: 5 },
+            { name: 'Rice (5kg)', price: 15, category: 'grocery' },
+            { name: 'Cooking Oil', price: 8, category: 'grocery' },
+            { name: 'Sugar (2kg)', price: 5, category: 'grocery' },
         ],
         total: 28,
     },
@@ -44,9 +61,9 @@ const RECEIPTS: Record<string, ReceiptData> = {
         store: 'Apollo Pharmacy',
         category: 'medical',
         items: [
-            { name: 'Blood Pressure Monitor', price: 45 },
-            { name: 'First Aid Kit', price: 20 },
-            { name: 'Vitamins', price: 15 },
+            { name: 'Blood Pressure Monitor', price: 45, category: 'medical-equipment' },
+            { name: 'First Aid Kit', price: 20, category: 'first-aid' },
+            { name: 'Vitamins', price: 15, category: 'vitamins-supplements' },
         ],
         total: 80,
     },
@@ -54,11 +71,12 @@ const RECEIPTS: Record<string, ReceiptData> = {
         store: 'AIIMS Hospital',
         category: 'chronic',
         items: [
-            { name: 'Chemotherapy Session', price: 350 },
-            { name: 'Oncology Consultation', price: 200 },
-            { name: 'Cancer Medication', price: 150 },
+            { name: 'Chemotherapy Session', price: 350, category: 'treatment' },
+            { name: 'Oncology Consultation', price: 200, category: 'consultation' },
+            { name: 'Cancer Medication', price: 150, category: 'prescription-medicine' },
+            { name: 'Wheelchair Rental', price: 50, category: 'medical-equipment' },
         ],
-        total: 700,
+        total: 750,
     },
 };
 
@@ -84,6 +102,9 @@ const Pay: React.FC = () => {
     const [bankAmount, setBankAmount] = useState(0);
     const [useSplitPayment, setUseSplitPayment] = useState(false);
     const [showReceiptChoice, setShowReceiptChoice] = useState(false);
+    const [approvedItems, setApprovedItems] = useState<{ name: string; price: number }[]>([]);
+    const [rejectedItems, setRejectedItems] = useState<{ name: string; price: number; reason: string }[]>([]);
+    const [approvedTotal, setApprovedTotal] = useState(0);
 
     // Get applicable vouchers based on receipt category
     const getApplicableVouchers = () => {
@@ -103,11 +124,49 @@ const Pay: React.FC = () => {
 
     const canUseVoucher = applicableVouchers.length > 0;
 
-    // Calculate max voucher amount for this transaction (20% of voucher value)
+    // Calculate approved items based on voucher policy
+    const calculateApprovedItems = (voucher: typeof selectedVoucher) => {
+        if (!selectedReceipt || !voucher) {
+            setApprovedItems([]);
+            setRejectedItems([]);
+            setApprovedTotal(0);
+            return 0;
+        }
+
+        const voucherPurpose = voucher.purpose;
+        const voucherTypeName = voucher.type === 'health' ? 'Health Voucher' : 'Chronic Disease Voucher';
+        const allowedCategories = VOUCHER_POLICY[voucherPurpose] || [];
+
+        const approved: { name: string; price: number }[] = [];
+        const rejected: { name: string; price: number; reason: string }[] = [];
+
+        selectedReceipt.items.forEach((item) => {
+            if (allowedCategories.includes(item.category)) {
+                approved.push({ name: item.name, price: item.price });
+            } else {
+                rejected.push({
+                    name: item.name,
+                    price: item.price,
+                    reason: `Not covered under ${voucherTypeName} - ${voucherPurpose}`,
+                });
+            }
+        });
+
+        const totalApproved = approved.reduce((sum, i) => sum + i.price, 0);
+
+        setApprovedItems(approved);
+        setRejectedItems(rejected);
+        setApprovedTotal(totalApproved);
+
+        return totalApproved;
+    };
+
+    // Calculate max voucher amount for this transaction (20% of voucher value, but only for approved items)
     const getMaxVoucherAmount = () => {
         if (!selectedReceipt || !selectedVoucher) return 0;
         const perTransactionLimit = selectedVoucher.value * VOUCHER_LIMIT_PERCENTAGE;
-        return Math.min(voucherBalance, selectedReceipt.total, perTransactionLimit);
+        // Only approved items can be reimbursed
+        return Math.min(voucherBalance, approvedTotal, perTransactionLimit);
     };
 
     const handleQRScan = () => {
@@ -141,10 +200,13 @@ const Pay: React.FC = () => {
         if (selectedReceipt) {
             const voucher = vouchers.find((v) => v.id === voucherId);
             if (voucher) {
+                // Calculate approved items based on voucher policy
+                const totalApproved = calculateApprovedItems(voucher);
+
                 const perTransactionLimit = voucher.value * VOUCHER_LIMIT_PERCENTAGE;
                 const maxVoucher = Math.min(
                     voucher.value - voucher.usedAmount,
-                    selectedReceipt.total,
+                    totalApproved, // Only approved items can use voucher
                     perTransactionLimit
                 );
                 setVoucherAmount(maxVoucher);
@@ -470,16 +532,62 @@ const Pay: React.FC = () => {
                                 {selectedVoucher.shortLabel || selectedVoucher.scheme}
                             </span>
                         </div>
+                        <p className="text-xs text-muted-foreground mb-1">
+                            Purpose: {selectedVoucher.purpose}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                             Available: ¤{voucherBalance} • Max per transaction: ¤{Math.round(selectedVoucher.value * VOUCHER_LIMIT_PERCENTAGE)}
                         </p>
                     </div>
 
+                    {/* Approved Items */}
+                    {approvedItems.length > 0 && (
+                        <div className="bg-card border border-success/30 rounded-lg overflow-hidden">
+                            <div className="p-2 bg-success/5 flex items-center gap-2">
+                                <CheckCircle className="w-3.5 h-3.5 text-success" />
+                                <p className="text-xs font-medium text-foreground">Covered by Voucher</p>
+                            </div>
+                            <div className="divide-y divide-border">
+                                {approvedItems.map((item, index) => (
+                                    <div key={index} className="px-3 py-2 flex items-center justify-between">
+                                        <p className="text-sm text-foreground">{item.name}</p>
+                                        <p className="text-sm font-medium text-success">¤{item.price}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="p-2 bg-success/5 flex items-center justify-between">
+                                <p className="text-xs font-medium text-foreground">Total Eligible</p>
+                                <p className="text-sm font-bold text-success">¤{approvedTotal}</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Rejected Items */}
+                    {rejectedItems.length > 0 && (
+                        <div className="bg-card border border-destructive/30 rounded-lg overflow-hidden">
+                            <div className="p-2 bg-destructive/5 flex items-center gap-2">
+                                <XCircle className="w-3.5 h-3.5 text-destructive" />
+                                <p className="text-xs font-medium text-foreground">Not Covered</p>
+                            </div>
+                            <div className="divide-y divide-border">
+                                {rejectedItems.map((item, index) => (
+                                    <div key={index} className="px-3 py-2">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-sm text-foreground">{item.name}</p>
+                                            <p className="text-sm text-muted-foreground">¤{item.price}</p>
+                                        </div>
+                                        <p className="text-xs text-destructive">{item.reason}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Voucher Amount Input */}
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-foreground flex items-center gap-2">
                             <Gift className="w-4 h-4 text-primary" />
-                            From Voucher
+                            Voucher
                         </label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">¤</span>
@@ -501,7 +609,7 @@ const Pay: React.FC = () => {
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-foreground flex items-center gap-2">
                             <Building2 className="w-4 h-4 text-blue-500" />
-                            From Bank Account
+                            Bank Account
                         </label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">¤</span>

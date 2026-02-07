@@ -20,9 +20,14 @@ import {
 
 type Step = 'scan' | 'amount' | 'pay-method' | 'payment-success' | 'upload' | 'review' | 'reimbursement';
 
+// Item categories for voucher policy validation
+type ItemCategory = 'medical-equipment' | 'first-aid' | 'vitamins-supplements' | 'prescription-medicine' |
+    'diagnostic' | 'consultation' | 'treatment' | 'grocery' | 'preventive-care';
+
 interface ReceiptItem {
     name: string;
     price: number;
+    category: ItemCategory;
 }
 
 interface ReceiptData {
@@ -32,14 +37,24 @@ interface ReceiptData {
     total: number;
 }
 
+// Voucher purpose to allowed item categories mapping
+const VOUCHER_POLICY: Record<string, ItemCategory[]> = {
+    'Medical equipment only': ['medical-equipment', 'first-aid'],
+    'Chronic disease management': ['prescription-medicine', 'consultation', 'treatment', 'diagnostic'],
+    'Diagnostic tests only': ['diagnostic'],
+    'Prescription medicines only': ['prescription-medicine'],
+    'Emergency treatment': ['treatment', 'consultation', 'prescription-medicine', 'diagnostic', 'medical-equipment'],
+    'Preventive care': ['preventive-care', 'diagnostic', 'consultation', 'vitamins-supplements'],
+};
+
 const RECEIPTS: Record<string, ReceiptData> = {
     walmart: {
         store: 'Walmart Store',
         category: 'grocery',
         items: [
-            { name: 'Rice (5kg)', price: 15 },
-            { name: 'Cooking Oil', price: 8 },
-            { name: 'Sugar (2kg)', price: 5 },
+            { name: 'Rice (5kg)', price: 15, category: 'grocery' },
+            { name: 'Cooking Oil', price: 8, category: 'grocery' },
+            { name: 'Sugar (2kg)', price: 5, category: 'grocery' },
         ],
         total: 28,
     },
@@ -47,9 +62,9 @@ const RECEIPTS: Record<string, ReceiptData> = {
         store: 'Apollo Pharmacy',
         category: 'medical',
         items: [
-            { name: 'Blood Pressure Monitor', price: 45 },
-            { name: 'First Aid Kit', price: 20 },
-            { name: 'Vitamins', price: 15 },
+            { name: 'Blood Pressure Monitor', price: 45, category: 'medical-equipment' },
+            { name: 'First Aid Kit', price: 20, category: 'first-aid' },
+            { name: 'Vitamins', price: 15, category: 'vitamins-supplements' },
         ],
         total: 80,
     },
@@ -57,11 +72,12 @@ const RECEIPTS: Record<string, ReceiptData> = {
         store: 'AIIMS Hospital',
         category: 'chronic',
         items: [
-            { name: 'Chemotherapy Session', price: 350 },
-            { name: 'Oncology Consultation', price: 200 },
-            { name: 'Cancer Medication', price: 150 },
+            { name: 'Chemotherapy Session', price: 350, category: 'treatment' },
+            { name: 'Oncology Consultation', price: 200, category: 'consultation' },
+            { name: 'Cancer Medication', price: 150, category: 'prescription-medicine' },
+            { name: 'Wheelchair Rental', price: 50, category: 'medical-equipment' },
         ],
-        total: 700,
+        total: 750,
     },
 };
 
@@ -84,7 +100,12 @@ const ReimbursePay: React.FC = () => {
     const [reimbursementResult, setReimbursementResult] = useState<{
         eligible: boolean;
         voucherName?: string;
+        voucherPurpose?: string;
         amount?: number;
+        approvedItems?: { name: string; price: number }[];
+        rejectedItems?: { name: string; price: number; reason: string }[];
+        totalApproved?: number;
+        totalRejected?: number;
     } | null>(null);
 
     const amount = parseFloat(paymentAmount) || 0;
@@ -145,18 +166,49 @@ const ReimbursePay: React.FC = () => {
         }
 
         if (matchingVoucher) {
-            const availableBalance = matchingVoucher.value - matchingVoucher.usedAmount;
-            // Per-transaction limit is 20% of voucher value
-            const perTransactionLimit = matchingVoucher.value * 0.2;
-            const reimbursementAmount = Math.min(amount, availableBalance, perTransactionLimit);
+            const voucherPurpose = matchingVoucher.purpose;
+            const voucherTypeName = matchingVoucher.type === 'health' ? 'Health Voucher' : 'Chronic Disease Voucher';
+            const allowedCategories = VOUCHER_POLICY[voucherPurpose] || [];
 
-            if (reimbursementAmount > 0) {
+            // Scale items to match paid amount
+            const originalTotal = receipt.total;
+            const scaleFactor = amount / originalTotal;
+
+            // Validate each item against voucher policy
+            const approvedItems: { name: string; price: number }[] = [];
+            const rejectedItems: { name: string; price: number; reason: string }[] = [];
+
+            receipt.items.forEach((item, index) => {
+                const scaledPrice = index === receipt.items.length - 1
+                    ? Math.round((amount - approvedItems.reduce((s, i) => s + i.price, 0) -
+                        rejectedItems.reduce((s, i) => s + i.price, 0)) * 100) / 100
+                    : Math.round(item.price * scaleFactor * 100) / 100;
+
+                if (allowedCategories.includes(item.category)) {
+                    approvedItems.push({ name: item.name, price: scaledPrice });
+                } else {
+                    rejectedItems.push({
+                        name: item.name,
+                        price: scaledPrice,
+                        reason: `Not covered under ${voucherTypeName} - ${voucherPurpose}`
+                    });
+                }
+            });
+
+            const totalApproved = approvedItems.reduce((sum, i) => sum + i.price, 0);
+            const totalRejected = rejectedItems.reduce((sum, i) => sum + i.price, 0);
+
+            if (totalApproved > 0) {
+                const availableBalance = matchingVoucher.value - matchingVoucher.usedAmount;
+                // Per-transaction limit is 20% of voucher value
+                const perTransactionLimit = matchingVoucher.value * 0.2;
+                const reimbursementAmount = Math.min(totalApproved, availableBalance, perTransactionLimit);
+
                 // Process reimbursement
                 redeemVoucher(matchingVoucher.id, reimbursementAmount);
 
                 // Return money to wallet/bank
                 if (paymentMethod === 'wallet') {
-                    // Add back to wallet (negative deduction)
                     updateWalletBalance(-reimbursementAmount);
                 } else {
                     updateBankBalance(-reimbursementAmount);
@@ -165,10 +217,23 @@ const ReimbursePay: React.FC = () => {
                 setReimbursementResult({
                     eligible: true,
                     voucherName: matchingVoucher.shortLabel || matchingVoucher.scheme,
+                    voucherPurpose: voucherPurpose,
                     amount: reimbursementAmount,
+                    approvedItems,
+                    rejectedItems,
+                    totalApproved,
+                    totalRejected,
                 });
             } else {
-                setReimbursementResult({ eligible: false });
+                setReimbursementResult({
+                    eligible: false,
+                    voucherName: matchingVoucher.shortLabel || matchingVoucher.scheme,
+                    voucherPurpose: voucherPurpose,
+                    approvedItems: [],
+                    rejectedItems,
+                    totalApproved: 0,
+                    totalRejected,
+                });
             }
         } else {
             setReimbursementResult({ eligible: false });
@@ -510,44 +575,130 @@ const ReimbursePay: React.FC = () => {
     };
 
     const renderReimbursement = () => (
-        <div className="flex flex-col items-center justify-center min-h-[50vh]">
+        <div className="space-y-6">
             {reimbursementResult?.eligible ? (
                 <>
-                    <div className="relative w-20 h-20 mb-6">
-                        <div className="absolute inset-0 bg-success/20 rounded-full animate-pulse" />
-                        <div className="absolute inset-0 flex items-center justify-center bg-success rounded-full">
-                            <RefreshCw className="w-10 h-10 text-white" />
+                    {/* Success Header */}
+                    <div className="flex flex-col items-center py-4">
+                        <div className="relative w-16 h-16 mb-4">
+                            <div className="absolute inset-0 bg-success/20 rounded-full animate-pulse" />
+                            <div className="absolute inset-0 flex items-center justify-center bg-success rounded-full">
+                                <RefreshCw className="w-8 h-8 text-white" />
+                            </div>
                         </div>
+                        <h2 className="text-xl font-bold text-foreground">Reimbursed!</h2>
+                        <p className="text-muted-foreground text-center">
+                            ¤{reimbursementResult.amount?.toFixed(2)} returned to your {paymentMethod}
+                        </p>
                     </div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Reimbursed!</h2>
-                    <p className="text-muted-foreground text-center mb-4">
-                        ¤{reimbursementResult.amount} has been returned to your {paymentMethod}
-                    </p>
-                    <div className="p-4 bg-success/10 rounded-xl w-full mb-6">
+
+                    {/* Voucher Used */}
+                    <div className="p-4 bg-success/10 border border-success/30 rounded-xl">
                         <div className="flex items-center gap-3">
                             <Gift className="w-6 h-6 text-success" />
                             <div>
                                 <p className="font-medium text-foreground">Voucher Used</p>
                                 <p className="text-sm text-muted-foreground">{reimbursementResult.voucherName}</p>
+                                <p className="text-xs text-muted-foreground mt-1">Purpose: {reimbursementResult.voucherPurpose}</p>
                             </div>
                         </div>
                     </div>
+
+                    {/* Approved Items */}
+                    {reimbursementResult.approvedItems && reimbursementResult.approvedItems.length > 0 && (
+                        <div className="bg-card border border-border rounded-xl overflow-hidden">
+                            <div className="p-3 border-b border-border bg-success/5 flex items-center gap-2">
+                                <CheckCircle className="w-4 h-4 text-success" />
+                                <p className="text-sm font-medium text-foreground">Approved Items</p>
+                            </div>
+                            <div className="divide-y divide-border">
+                                {reimbursementResult.approvedItems.map((item, index) => (
+                                    <div key={index} className="p-3 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <CheckCircle className="w-4 h-4 text-success" />
+                                            <p className="text-sm text-foreground">{item.name}</p>
+                                        </div>
+                                        <p className="text-sm font-medium text-success">¤{item.price.toFixed(2)}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="p-3 border-t border-border bg-success/5">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-medium text-foreground">Total Approved</p>
+                                    <p className="font-bold text-success">¤{reimbursementResult.totalApproved?.toFixed(2)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Rejected Items */}
+                    {reimbursementResult.rejectedItems && reimbursementResult.rejectedItems.length > 0 && (
+                        <div className="bg-card border border-border rounded-xl overflow-hidden">
+                            <div className="p-3 border-b border-border bg-destructive/5 flex items-center gap-2">
+                                <XCircle className="w-4 h-4 text-destructive" />
+                                <p className="text-sm font-medium text-foreground">Not Covered</p>
+                            </div>
+                            <div className="divide-y divide-border">
+                                {reimbursementResult.rejectedItems.map((item, index) => (
+                                    <div key={index} className="p-3">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <XCircle className="w-4 h-4 text-destructive" />
+                                                <p className="text-sm text-foreground">{item.name}</p>
+                                            </div>
+                                            <p className="text-sm font-medium text-destructive">¤{item.price.toFixed(2)}</p>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-1 ml-6">{item.reason}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="p-3 border-t border-border bg-destructive/5">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-medium text-foreground">Total Not Covered</p>
+                                    <p className="font-bold text-destructive">¤{reimbursementResult.totalRejected?.toFixed(2)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </>
             ) : (
-                <>
-                    <div className="relative w-20 h-20 mb-6">
-                        <div className="absolute inset-0 bg-muted/20 rounded-full" />
-                        <div className="absolute inset-0 flex items-center justify-center bg-muted rounded-full">
-                            <XCircle className="w-10 h-10 text-muted-foreground" />
+                <div className="flex flex-col items-center py-8">
+                    <div className="relative w-16 h-16 mb-4">
+                        <div className="absolute inset-0 bg-destructive/20 rounded-full" />
+                        <div className="absolute inset-0 flex items-center justify-center bg-destructive rounded-full">
+                            <XCircle className="w-8 h-8 text-white" />
                         </div>
                     </div>
                     <h2 className="text-xl font-bold text-foreground mb-2">Not Eligible for Reimbursement</h2>
-                    <p className="text-muted-foreground text-center mb-6">
+                    <p className="text-muted-foreground text-center mb-4">
                         {selectedReceipt?.category === 'grocery'
-                            ? 'Grocery purchases are not covered by any voucher'
-                            : 'No matching voucher found for this receipt type'}
+                            ? 'Grocery purchases are not covered by any health voucher'
+                            : reimbursementResult?.voucherPurpose
+                                ? `None of these items are covered under "${reimbursementResult.voucherPurpose}"`
+                                : 'No matching voucher found for this receipt type'}
                     </p>
-                </>
+
+                    {/* Show rejected items if available */}
+                    {reimbursementResult?.rejectedItems && reimbursementResult.rejectedItems.length > 0 && (
+                        <div className="w-full bg-card border border-border rounded-xl overflow-hidden mt-4">
+                            <div className="p-3 border-b border-border bg-destructive/5 flex items-center gap-2">
+                                <XCircle className="w-4 h-4 text-destructive" />
+                                <p className="text-sm font-medium text-foreground">Items Not Covered</p>
+                            </div>
+                            <div className="divide-y divide-border">
+                                {reimbursementResult.rejectedItems.map((item, index) => (
+                                    <div key={index} className="p-3">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-sm text-foreground">{item.name}</p>
+                                            <p className="text-sm text-muted-foreground">¤{item.price.toFixed(2)}</p>
+                                        </div>
+                                        <p className="text-xs text-destructive mt-1">{item.reason}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
             )}
 
             <button
