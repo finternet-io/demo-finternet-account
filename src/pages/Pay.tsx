@@ -371,49 +371,196 @@ const Pay: React.FC = () => {
         </div>
     );
 
-    const renderReview = () => (
-        <div className="space-y-6">
-            {selectedReceipt && (
-                <>
-                    <div className="p-4 bg-card border border-border rounded-xl">
-                        <div className="flex items-center gap-3 mb-4">
-                            {selectedReceipt.category === 'grocery' ? (
-                                <ShoppingCart className="w-6 h-6 text-blue-500" />
-                            ) : selectedReceipt.category === 'chronic' ? (
-                                <Building2 className="w-6 h-6 text-red-500" />
-                            ) : (
-                                <Pill className="w-6 h-6 text-green-500" />
-                            )}
-                            <div>
-                                <p className="font-semibold text-foreground">{selectedReceipt.store}</p>
-                                <p className="text-sm text-muted-foreground capitalize">{selectedReceipt.category === 'chronic' ? 'Cancer Treatment' : selectedReceipt.category}</p>
-                            </div>
-                        </div>
+    const renderReview = () => {
+        if (!selectedReceipt) return null;
 
-                        <div className="space-y-2 border-t border-border pt-4">
-                            {selectedReceipt.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{item.name}</span>
-                                    <span className="font-medium text-foreground">¤{item.price}</span>
-                                </div>
-                            ))}
-                            <div className="flex justify-between pt-2 border-t border-border">
-                                <span className="font-semibold text-foreground">Total</span>
-                                <span className="font-bold text-foreground text-lg">¤{selectedReceipt.total}</span>
-                            </div>
+        // Find matching voucher for eligibility preview
+        let matchingVoucher = null;
+        if (selectedReceipt.category === 'medical') {
+            matchingVoucher = vouchers.find(v => v.status === 'active' && v.type === 'health');
+        } else if (selectedReceipt.category === 'chronic') {
+            matchingVoucher = vouchers.find(v => v.status === 'active' && v.type === 'chronic');
+        }
+
+        // Calculate eligibility preview
+        let eligibilityPreview: {
+            hasVoucher: boolean;
+            voucherName?: string;
+            voucherPurpose?: string;
+            approvedItems: { name: string; price: number }[];
+            rejectedItems: { name: string; price: number; reason: string }[];
+            totalApproved: number;
+            totalRejected: number;
+            maxVoucherAmount: number;
+        } | null = null;
+
+        if (matchingVoucher) {
+            const voucherPurpose = matchingVoucher.purpose;
+            const voucherTypeName = matchingVoucher.type === 'health' ? 'Health Voucher' : 'Chronic Disease Voucher';
+            const allowedCategories = VOUCHER_POLICY[voucherPurpose] || [];
+
+            const approvedItems: { name: string; price: number }[] = [];
+            const rejectedItems: { name: string; price: number; reason: string }[] = [];
+
+            selectedReceipt.items.forEach((item) => {
+                if (allowedCategories.includes(item.category)) {
+                    approvedItems.push({ name: item.name, price: item.price });
+                } else {
+                    rejectedItems.push({
+                        name: item.name,
+                        price: item.price,
+                        reason: `Not covered under ${voucherTypeName} - ${voucherPurpose}`
+                    });
+                }
+            });
+
+            const totalApproved = approvedItems.reduce((sum, i) => sum + i.price, 0);
+            const totalRejected = rejectedItems.reduce((sum, i) => sum + i.price, 0);
+            const availableBalance = matchingVoucher.value - matchingVoucher.usedAmount;
+            const perTransactionLimit = matchingVoucher.value * 0.2;
+            const maxVoucherAmount = Math.min(totalApproved, availableBalance, perTransactionLimit);
+
+            eligibilityPreview = {
+                hasVoucher: true,
+                voucherName: matchingVoucher.shortLabel || matchingVoucher.scheme,
+                voucherPurpose,
+                approvedItems,
+                rejectedItems,
+                totalApproved,
+                totalRejected,
+                maxVoucherAmount,
+            };
+        }
+
+        return (
+            <div className="space-y-6">
+                <div className="p-4 bg-card border border-border rounded-xl">
+                    <div className="flex items-center gap-3 mb-4">
+                        {selectedReceipt.category === 'grocery' ? (
+                            <ShoppingCart className="w-6 h-6 text-blue-500" />
+                        ) : selectedReceipt.category === 'chronic' ? (
+                            <Building2 className="w-6 h-6 text-red-500" />
+                        ) : (
+                            <Pill className="w-6 h-6 text-green-500" />
+                        )}
+                        <div>
+                            <p className="font-semibold text-foreground">{selectedReceipt.store}</p>
+                            <p className="text-sm text-muted-foreground capitalize">{selectedReceipt.category === 'chronic' ? 'Cancer Treatment' : selectedReceipt.category}</p>
                         </div>
                     </div>
 
-                    <button
-                        onClick={handleProceedToPayment}
-                        className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold"
-                    >
-                        Proceed to Payment
-                    </button>
-                </>
-            )}
-        </div>
-    );
+                    <div className="space-y-2 border-t border-border pt-4">
+                        {selectedReceipt.items.map((item, idx) => (
+                            <div key={idx} className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">{item.name}</span>
+                                <span className="font-medium text-foreground">¤{item.price}</span>
+                            </div>
+                        ))}
+                        <div className="flex justify-between pt-2 border-t border-border">
+                            <span className="font-semibold text-foreground">Total</span>
+                            <span className="font-bold text-foreground text-lg">¤{selectedReceipt.total}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Eligibility Preview */}
+                {eligibilityPreview ? (
+                    <div className="bg-card border border-border rounded-xl overflow-hidden">
+                        <div className="p-4 border-b border-border bg-primary/5">
+                            <div className="flex items-center gap-2">
+                                <Gift className="w-5 h-5 text-primary" />
+                                <p className="font-medium text-foreground">Voucher Coverage Preview</p>
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-1">
+                                {eligibilityPreview.voucherName}
+                            </p>
+                        </div>
+
+                        {/* Approved Items */}
+                        {eligibilityPreview.approvedItems.length > 0 && (
+                            <div className="p-4 border-b border-border">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <CheckCircle className="w-4 h-4 text-success" />
+                                    <p className="text-sm font-medium text-success">Covered Items</p>
+                                </div>
+                                <div className="space-y-2">
+                                    {eligibilityPreview.approvedItems.map((item, index) => (
+                                        <div key={index} className="flex items-center justify-between text-sm">
+                                            <span className="text-foreground">{item.name}</span>
+                                            <span className="font-medium text-success">¤{item.price}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Rejected Items */}
+                        {eligibilityPreview.rejectedItems.length > 0 && (
+                            <div className="p-4 border-b border-border">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <XCircle className="w-4 h-4 text-destructive" />
+                                    <p className="text-sm font-medium text-destructive">Not Covered</p>
+                                </div>
+                                <div className="space-y-2">
+                                    {eligibilityPreview.rejectedItems.map((item, index) => (
+                                        <div key={index} className="text-sm">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-muted-foreground">{item.name}</span>
+                                                <span className="font-medium text-muted-foreground">¤{item.price}</span>
+                                            </div>
+                                            <p className="text-xs text-destructive/70 mt-0.5">{item.reason}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Summary */}
+                        <div className="p-4 bg-success/5">
+                            <div className="flex items-center justify-between">
+                                <p className="font-medium text-foreground">Max Voucher Amount</p>
+                                <p className="text-lg font-bold text-success">
+                                    ¤{eligibilityPreview.maxVoucherAmount.toFixed(2)}
+                                </p>
+                            </div>
+                            {eligibilityPreview.totalApproved > eligibilityPreview.maxVoucherAmount && (
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    (Limited by per-transaction cap or voucher balance)
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                ) : selectedReceipt.category === 'grocery' ? (
+                    <div className="p-4 bg-warning/10 border border-warning/30 rounded-xl">
+                        <div className="flex items-center gap-2">
+                            <AlertCircle className="w-5 h-5 text-warning" />
+                            <p className="font-medium text-foreground">No Voucher Available</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Grocery items are not covered under health or chronic disease vouchers. Full amount will be paid from bank/wallet.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="p-4 bg-warning/10 border border-warning/30 rounded-xl">
+                        <div className="flex items-center gap-2">
+                            <AlertCircle className="w-5 h-5 text-warning" />
+                            <p className="font-medium text-foreground">No Active Voucher</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            You don't have an active voucher for this type of expense. Full amount will be paid from bank/wallet.
+                        </p>
+                    </div>
+                )}
+
+                <button
+                    onClick={handleProceedToPayment}
+                    className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-semibold"
+                >
+                    Proceed to Payment
+                </button>
+            </div>
+        );
+    };
 
     const renderPayment = () => (
         <div className="space-y-6">
