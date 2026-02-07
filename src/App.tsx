@@ -28,6 +28,7 @@ const App = () => (
             <Route path="/health" element={<Health />} />
             <Route path="/eligibility-check" element={<EligibilityCheck />} />
             <Route path="/voucher-use" element={<VoucherUse />} />
+            <Route path="/voucher-use/:voucherId" element={<VoucherUse />} />
             <Route path="/vouchers" element={<Vouchers />} />
             <Route path="/outcome" element={<Outcome />} />
             <Route path="/pay" element={<Pay />} />

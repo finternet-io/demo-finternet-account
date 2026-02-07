@@ -166,17 +166,10 @@ const CoverageTab: React.FC = () => {
 
             <div className="flex gap-2 mt-4">
               <button
-                onClick={() => navigate('/voucher-use')}
+                onClick={() => navigate('/eligibility-check')}
                 className="btn-primary flex-1 flex items-center justify-center gap-2"
               >
-                <span>Use Voucher</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => navigate('/eligibility-check')}
-                className="btn-secondary flex-1 flex items-center justify-center gap-2"
-              >
-                <span>Check More</span>
+                <span>Check More Schemes</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

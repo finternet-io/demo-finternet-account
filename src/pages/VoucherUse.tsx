@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import MobileLayout from '@/components/layout/MobileLayout';
 import VoucherScenarioCard from '@/components/voucher/VoucherScenarioCard';
 import RedemptionResult from '@/components/voucher/RedemptionResult';
@@ -7,7 +7,8 @@ import { useWallet } from '@/context/WalletContext';
 import { RedemptionScenario } from '@/types/finternet';
 import { Gift, AlertCircle } from 'lucide-react';
 
-const scenarios: RedemptionScenario[] = [
+// Scenarios for health voucher
+const healthScenarios: RedemptionScenario[] = [
   {
     id: 'scenario-1',
     title: 'Buy BP Monitor',
@@ -40,43 +41,61 @@ const scenarios: RedemptionScenario[] = [
   },
 ];
 
+// Scenarios for chronic disease voucher
+const chronicScenarios: RedemptionScenario[] = [
+  {
+    id: 'scenario-1',
+    title: 'Buy Cancer Medication',
+    vendor: 'AIIMS Hospital Pharmacy (Approved Hospital)',
+    vendorType: 'medical',
+    amount: 15000,
+    isVendorApproved: true,
+    isPurposeMatch: true,
+    resultType: 'success',
+  },
+  {
+    id: 'scenario-2',
+    title: 'Buy Groceries',
+    vendor: 'MegaMart Supermarket',
+    vendorType: 'supermarket',
+    amount: 3000,
+    isVendorApproved: false,
+    isPurposeMatch: false,
+    resultType: 'purpose_blocked',
+  },
+  {
+    id: 'scenario-3',
+    title: 'Buy Electronics',
+    vendor: 'TechZone Electronics Shop',
+    vendorType: 'electronics',
+    amount: 4000,
+    isVendorApproved: false,
+    isPurposeMatch: false,
+    resultType: 'vendor_blocked',
+  },
+];
+
 const VoucherUse: React.FC = () => {
   const navigate = useNavigate();
-  const { vouchers, updateVoucher, addAuditEntry } = useWallet();
+  const { voucherId } = useParams<{ voucherId: string }>();
+  const { vouchers } = useWallet();
   const [selectedScenario, setSelectedScenario] = useState<RedemptionScenario | null>(null);
   const [showResult, setShowResult] = useState(false);
 
-  const activeVoucher = vouchers.find((v) => v.type === 'health' && v.status === 'active');
+  // Find the specific voucher by ID, or fall back to first active voucher
+  const activeVoucher = voucherId
+    ? vouchers.find((v) => v.id === voucherId && v.status === 'active')
+    : vouchers.find((v) => v.status === 'active');
   const voucherBalance = activeVoucher ? activeVoucher.value - activeVoucher.usedAmount : 0;
+
+  // Select appropriate scenarios based on voucher type
+  const scenarios = activeVoucher?.type === 'chronic' ? chronicScenarios : healthScenarios;
 
   const handleSelectScenario = (scenario: RedemptionScenario) => {
     setSelectedScenario(scenario);
-    
-    // Simulate processing
+
+    // Simulate processing (no actual balance changes - this is just a demo)
     setTimeout(() => {
-      if (scenario.resultType === 'success' && activeVoucher) {
-        // Update voucher balance
-        updateVoucher(activeVoucher.id, {
-          usedAmount: activeVoucher.usedAmount + scenario.amount,
-        });
-
-        // Add audit entry
-        addAuditEntry({
-          id: `audit-redemption-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          action: 'Voucher redeemed',
-          status: 'completed',
-          icon: 'credit-card',
-        });
-
-        addAuditEntry({
-          id: `audit-provider-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          action: 'Provider paid',
-          status: 'completed',
-          icon: 'building',
-        });
-      }
       setShowResult(true);
     }, 1000);
   };

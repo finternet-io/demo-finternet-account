@@ -169,14 +169,8 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
           {/* Actions */}
           <div className="space-y-3">
             <button
-              onClick={() => navigate('/voucher-use')}
-              className="btn-primary w-full"
-            >
-              Use Voucher Now
-            </button>
-            <button
               onClick={() => navigate('/')}
-              className="btn-secondary w-full"
+              className="btn-primary w-full"
             >
               Back to Home
             </button>

@@ -57,7 +57,7 @@ const MoneySection: React.FC = () => {
         {activeVouchers.map((voucher) => (
           <button
             key={voucher.id}
-            onClick={() => navigate('/voucher-use')}
+            onClick={() => navigate(`/voucher-use/${voucher.id}`)}
             className="w-full bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-colors rounded-xl p-3"
           >
             <div className="flex items-center justify-between">

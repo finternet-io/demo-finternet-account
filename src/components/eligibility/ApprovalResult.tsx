@@ -50,6 +50,7 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
           currency: '¤',
           purpose: scheme.purpose,
           validUntil: validUntil.toISOString(),
+          validityDays: scheme.validityDays,
           approvedVendors: scheme.approvedVendors,
           usedAmount: 0,
           status: 'active',
@@ -294,15 +295,8 @@ const ApprovalResult: React.FC<ApprovalResultProps> = ({
       {/* Actions */}
       <div className="space-y-3">
         <button
-          onClick={onUseVoucher}
-          className="btn-primary w-full flex items-center justify-center gap-2"
-        >
-          <span>Use Voucher Now</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
-        <button
           onClick={onBackToHome}
-          className="btn-secondary w-full"
+          className="btn-primary w-full"
         >
           Back to Home
         </button>
