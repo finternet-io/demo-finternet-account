@@ -92,7 +92,7 @@ const SchemeSelectionStep: React.FC<SchemeSelectionStepProps> = ({ schemes, onCo
                   
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">
-                      Coverage: <span className="font-semibold text-primary">₦{scheme.coverage.toLocaleString()}</span>
+                      Coverage: <span className="font-semibold text-primary">¤{scheme.coverage.toLocaleString()}</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
                       Valid: {scheme.validityDays} days

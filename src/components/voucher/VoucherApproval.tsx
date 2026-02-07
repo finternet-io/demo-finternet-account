@@ -24,25 +24,34 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
     const timer1 = setTimeout(() => setStage('approved'), 1500);
     const timer2 = setTimeout(() => {
       setStage('issued');
-      
+
       // Create voucher
       const validUntil = new Date();
       validUntil.setDate(validUntil.getDate() + scheme.validityDays);
-      
+
+      // Determine voucher type based on scheme
+      const isChronicScheme = scheme.name.toLowerCase().includes('chronic');
+      const voucherType = isChronicScheme ? 'chronic' : 'health';
+      const label = isChronicScheme
+        ? `Chronic Disease Voucher – ${scheme.purpose}`
+        : `Health Voucher – ${scheme.purpose}`;
+
       const newVoucher: Voucher = {
         id: `voucher-${Date.now()}`,
-        type: 'health',
+        type: voucherType,
         value: scheme.coverage,
-        currency: '₦',
+        currency: '¤',
         purpose: scheme.purpose,
         validUntil: validUntil.toISOString(),
+        validityDays: scheme.validityDays,
         approvedVendors: scheme.approvedVendors,
         usedAmount: 0,
         status: 'active',
         issuedAt: new Date().toISOString(),
         scheme: scheme.name,
+        shortLabel: label,
       };
-      
+
       addVoucher(newVoucher);
 
       // Add audit entries
@@ -136,11 +145,11 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
                   Active
                 </span>
               </div>
-              
+
               <p className="text-3xl font-bold mb-2">
-                ₦{scheme.coverage.toLocaleString()}
+                ¤{scheme.coverage.toLocaleString()}
               </p>
-              
+
               <div className="space-y-2 text-sm opacity-90">
                 <p><strong>Purpose:</strong> {scheme.purpose}</p>
                 <p><strong>Validity:</strong> {scheme.validityDays} days</p>
@@ -152,7 +161,7 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
           {/* Info */}
           <div className="bg-secondary rounded-xl p-4 mb-6">
             <p className="text-sm text-muted-foreground text-center">
-              This voucher has been added to your <strong className="text-foreground">Wallet</strong> and 
+              This voucher has been added to your <strong className="text-foreground">Wallet</strong> and
               <strong className="text-foreground"> Health Entitlements</strong>.
             </p>
           </div>
@@ -160,14 +169,8 @@ const VoucherApproval: React.FC<VoucherApprovalProps> = ({ scheme }) => {
           {/* Actions */}
           <div className="space-y-3">
             <button
-              onClick={() => navigate('/voucher-use')}
-              className="btn-primary w-full"
-            >
-              Use Voucher Now
-            </button>
-            <button
               onClick={() => navigate('/')}
-              className="btn-secondary w-full"
+              className="btn-primary w-full"
             >
               Back to Home
             </button>

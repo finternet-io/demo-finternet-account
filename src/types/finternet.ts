@@ -79,16 +79,18 @@ export interface HealthScheme {
 
 export interface Voucher {
   id: string;
-  type: 'health' | 'education' | 'food';
+  type: 'health' | 'education' | 'food' | 'chronic';
   value: number;
   currency: string;
   purpose: string;
   validUntil: string;
+  validityDays: number;
   approvedVendors: string[];
   usedAmount: number;
   status: 'active' | 'used' | 'expired';
   issuedAt: string;
   scheme: string;
+  schemeId?: string;
   shortLabel?: string;
 }
 

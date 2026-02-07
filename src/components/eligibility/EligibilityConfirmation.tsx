@@ -44,7 +44,7 @@ const EligibilityConfirmation: React.FC<EligibilityConfirmationProps> = ({
               <div className="flex items-start justify-between mb-2">
                 <p className="text-sm font-semibold text-foreground">{scheme.name}</p>
                 <span className="text-lg font-bold text-primary">
-                  ₦{scheme.coverage.toLocaleString()}
+                  ¤{scheme.coverage.toLocaleString()}
                 </span>
               </div>
               <div className="space-y-1">
@@ -66,7 +66,7 @@ const EligibilityConfirmation: React.FC<EligibilityConfirmationProps> = ({
           <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
             <span className="text-sm font-medium text-foreground">Total Coverage</span>
             <span className="text-xl font-bold text-primary">
-              ₦{totalCoverage.toLocaleString()}
+              ¤{totalCoverage.toLocaleString()}
             </span>
           </div>
         )}

@@ -31,7 +31,7 @@ const MobileLayout: React.FC<MobileLayoutProps> = ({
       <div className="bg-card px-4 py-2 flex justify-between items-center text-xs text-muted-foreground">
         <span>9:41</span>
         <div className="flex items-center gap-1">
-          <div className="flex gap-0.5">
+          <div className="flex gap-0.5 items-end">
             <div className="w-1 h-2 bg-foreground rounded-sm" />
             <div className="w-1 h-2.5 bg-foreground rounded-sm" />
             <div className="w-1 h-3 bg-foreground rounded-sm" />
@@ -78,11 +78,10 @@ const MobileLayout: React.FC<MobileLayoutProps> = ({
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-lg transition-colors ${
-                  isActive
+                className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-lg transition-colors ${isActive
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
-                }`}
+                  }`}
               >
                 <item.icon className="w-5 h-5" />
                 <span className="text-[10px] font-medium">{item.label}</span>

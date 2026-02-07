@@ -1,74 +1,66 @@
-# Welcome to your Lovable project
+# Finternet Demo Account
 
-## Project info
+A demo application simulating a user account for the Finternet ecosystem, featuring wallet management, health vouchers, credentials, and payment flows.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- **Wallet Management**: View and manage bank and wallet balances.
+- **Health Vouchers**: Apply for eligibility, receive health vouchers, and view active voucher details.
+- **Payments**: 
+  - **Pay Now**: Unified payment flow for Bank, Wallet, and Vouchers.
+  - **QR Scan**: Simulate scanning vendor QR codes.
+  - **Voucher Redemption**: Validation flow with receipt upload and simulated verification.
+- **Credentials**: View verified credentials (profile, health, etc.).
+- **Assets**: Track various assets like Agri Warehouse Receipts and Household Gold.
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
+## Tech Stack
 
 This project is built with:
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- [Vite](https://vitejs.dev/) - Frontend Tooling
+- [React](https://reactjs.org/) - UI Library
+- [TypeScript](https://www.typescriptlang.org/) - Type Safety
+- [Tailwind CSS](https://tailwindcss.com/) - Styling
+- [shadcn/ui](https://ui.shadcn.com/) - UI Components
+- [Lucide React](https://lucide.dev/) - Icons
+- [React Router](https://reactrouter.com/) - Navigation
 
-## How can I deploy this project?
+## Getting Started
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+### Prerequisites
 
-## Can I connect a custom domain to my Lovable project?
+- Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating) recommended.
 
-Yes, you can!
+### Installation
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+1. Clone the repository:
+   ```sh
+   git clone https://github.com/finternet-io/demo-finternet-account.git
+   cd demo-finternet-account
+   ```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
-# demo-finternet-account
+2. Install dependencies:
+   ```sh
+   npm install
+   ```
+
+### Running the App
+
+Start the development server with hot-reload:
+```sh
+npm run dev
+```
+
+The application will be available at `http://localhost:8080/`.
+
+### Building for Production
+
+To build the application for production:
+```sh
+npm run build
+```
+
+To preview the production build locally:
+```sh
+npm run preview
+```

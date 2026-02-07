@@ -69,6 +69,6 @@ export const healthSchemes: HealthScheme[] = [
   },
 ];
 
-export const getEligibleSchemes = (): HealthScheme[] => {
-  return healthSchemes.filter(s => s.eligibilityReason);
+export const getEligibleSchemes = (activeSchemeIds: string[] = []): HealthScheme[] => {
+  return healthSchemes.filter(s => s.eligibilityReason && !activeSchemeIds.includes(s.id));
 };

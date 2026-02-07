@@ -6,9 +6,15 @@ import { useWallet } from '@/context/WalletContext';
 const MoneySection: React.FC = () => {
   const navigate = useNavigate();
   const { bankBalance, walletBalance, vouchers } = useWallet();
-  const totalMoney = bankBalance + walletBalance;
   const activeVouchers = vouchers.filter((v) => v.status === 'active');
-  const activeHealthVoucher = vouchers.find((v) => v.type === 'health' && v.status === 'active');
+
+  // Calculate total voucher balance (value minus used amount for all active vouchers)
+  const totalVoucherBalance = activeVouchers.reduce(
+    (sum, v) => sum + (v.value - v.usedAmount),
+    0
+  );
+
+  const totalMoney = bankBalance + walletBalance + totalVoucherBalance;
 
   return (
     <div className="section-card animate-slide-in-bottom" style={{ animationDelay: '200ms' }}>
@@ -22,7 +28,7 @@ const MoneySection: React.FC = () => {
           </h2>
         </div>
         <span className="text-lg font-bold text-primary">
-          ₦ {totalMoney.toLocaleString()}
+          ¤ {totalMoney.toLocaleString()}
         </span>
       </div>
 
@@ -33,7 +39,7 @@ const MoneySection: React.FC = () => {
             <span className="text-sm text-foreground">Bank</span>
           </div>
           <span className="text-sm font-medium text-foreground">
-            ₦ {bankBalance.toLocaleString()}
+            ¤ {bankBalance.toLocaleString()}
           </span>
         </div>
 
@@ -43,13 +49,15 @@ const MoneySection: React.FC = () => {
             <span className="text-sm text-foreground">Wallet</span>
           </div>
           <span className="text-sm font-medium text-foreground">
-            ₦ {walletBalance.toLocaleString()}
+            ¤ {walletBalance.toLocaleString()}
           </span>
         </div>
 
-        {activeHealthVoucher && (
+        {/* Display all active vouchers */}
+        {activeVouchers.map((voucher) => (
           <button
-            onClick={() => navigate('/voucher-use')}
+            key={voucher.id}
+            onClick={() => navigate(`/voucher-use/${voucher.id}`)}
             className="w-full bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-colors rounded-xl p-3"
           >
             <div className="flex items-center justify-between">
@@ -57,42 +65,29 @@ const MoneySection: React.FC = () => {
                 <Gift className="w-4 h-4 text-primary" />
                 <div className="text-left">
                   <span className="text-sm font-medium text-foreground block">
-                    Health Voucher – {activeHealthVoucher.purpose}
+                    {voucher.shortLabel || `${voucher.type.charAt(0).toUpperCase() + voucher.type.slice(1)} Voucher`}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Valid until {new Date(activeHealthVoucher.validUntil).toLocaleDateString('en-NG')}
+                    Valid until {(() => {
+                      if (voucher.validityDays && voucher.issuedAt) {
+                        const issuedDate = new Date(voucher.issuedAt);
+                        issuedDate.setDate(issuedDate.getDate() + voucher.validityDays);
+                        return issuedDate.toLocaleDateString('en-NG');
+                      }
+                      return new Date(voucher.validUntil).toLocaleDateString('en-NG');
+                    })()}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <span className="text-sm font-bold text-primary">
-                  ₦{(activeHealthVoucher.value - activeHealthVoucher.usedAmount).toLocaleString()}
+                  ¤{(voucher.value - voucher.usedAmount).toLocaleString()}
                 </span>
                 <ChevronRight className="w-4 h-4 text-primary" />
               </div>
             </div>
           </button>
-        )}
-
-        {activeVouchers.length > 0 && !activeHealthVoucher && (
-          <button
-            onClick={() => navigate('/vouchers')}
-            className="money-row w-full bg-accent/10 border-accent/30 hover:bg-accent/20 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <Gift className="w-4 h-4 text-accent" />
-              <span className="text-sm text-foreground font-medium">
-                Purpose-Bound Vouchers
-              </span>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-sm font-semibold text-accent">
-                {activeVouchers.length}
-              </span>
-              <ChevronRight className="w-4 h-4 text-accent" />
-            </div>
-          </button>
-        )}
+        ))}
       </div>
     </div>
   );

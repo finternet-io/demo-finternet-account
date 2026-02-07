@@ -60,7 +60,7 @@ const ConsentStep: React.FC<ConsentStepProps> = ({ selectedSchemes, onConsent })
           {selectedSchemes.map((scheme) => (
             <div key={scheme.id} className="bg-secondary/50 rounded-lg p-3 flex items-center justify-between">
               <span className="text-sm font-medium text-foreground">{scheme.name}</span>
-              <span className="text-xs text-primary font-semibold">₦{scheme.coverage.toLocaleString()}</span>
+              <span className="text-xs text-primary font-semibold">¤{scheme.coverage.toLocaleString()}</span>
             </div>
           ))}
         </div>

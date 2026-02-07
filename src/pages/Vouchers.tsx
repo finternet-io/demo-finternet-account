@@ -39,7 +39,7 @@ const Vouchers: React.FC = () => {
                       <ChevronRight className="w-4 h-4" />
                     </div>
                     <p className="text-2xl font-bold mb-1">
-                      ₦{(voucher.value - voucher.usedAmount).toLocaleString()}
+                      ¤{(voucher.value - voucher.usedAmount).toLocaleString()}
                     </p>
                     <p className="text-sm opacity-90">{voucher.purpose}</p>
                     <div className="flex items-center gap-1 mt-2 text-xs opacity-75">
@@ -73,7 +73,7 @@ const Vouchers: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-lg font-bold text-foreground">
-                    ₦{voucher.value.toLocaleString()}
+                    ¤{voucher.value.toLocaleString()}
                   </p>
                   <p className="text-xs text-muted-foreground">{voucher.purpose}</p>
                 </div>
