@@ -28,6 +28,9 @@ const CredentialsSection: React.FC = () => {
     if (credential.type === 'health') {
       navigate('/health');
     }
+    if (credential.type === 'identities') {
+      navigate('/selective-disclosure');
+    }
   };
 
   return (

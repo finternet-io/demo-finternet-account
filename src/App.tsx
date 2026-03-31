@@ -13,6 +13,7 @@ import Outcome from "./pages/Outcome";
 import Pay from "./pages/Pay";
 import ReimbursePay from "./pages/ReimbursePay";
 import NotFound from "./pages/NotFound";
+import SelectiveDisclosure from "./pages/SelectiveDisclosure";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +27,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/health" element={<Health />} />
+            <Route path="/selective-disclosure" element={<SelectiveDisclosure />} />
             <Route path="/eligibility-check" element={<EligibilityCheck />} />
             <Route path="/voucher-use" element={<VoucherUse />} />
             <Route path="/voucher-use/:voucherId" element={<VoucherUse />} />
